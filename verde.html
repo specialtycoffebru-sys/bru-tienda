@@ -354,15 +354,15 @@ const PROCESSES=["Lavado","Natural","Honey","Anaeróbico","Fermentación control
 const CTYPES=["Tostador","Importador","Cafetería","Distribuidor","Otro"];
 const T={
   es:{eyebrowL:"Café verde\nque viaja\ncontigo.",now:"Oferta actual",shop:"Ver lotes",req:"Solicitar muestra",newc:"Nueva cosecha",best:"Lo mejor de la oferta",all:"Todos",viewall:"Ver todo",
-      perks:[["FOB Colombia","Precios por libra"],["Muestras","100 g por lote"],["Puntaje SCA","Catado en laboratorio"],["Trazabilidad","Finca y productor"]],
+      perks:[["FOB Colombia","Precios por kilo"],["Muestras","100 g por lote"],["Puntaje SCA","Catado en laboratorio"],["Trazabilidad","Finca y productor"]],
       season:"Nueva temporada",micro:"Microlotes",disc:"Lotes de finca seleccionados en Colombia, catados y listos para exportar.",explore:"Explorar lotes",
-      bags:"sacos",lb:"USD/lb",avail:"Disponible",reserved:"Reservado",sold:"Vendido",contact:"Contacto",nolots:"Aún no hay lotes publicados.",lots:"lotes",
+      bags:"sacos",lb:"USD/kg",avail:"Disponible",reserved:"Reservado",sold:"Vendido",contact:"Contacto",nolots:"Aún no hay lotes publicados.",lots:"lotes",
       catW:"Lavados",catN:"Naturales",catH:"Honey",catX:"Exóticos",catWp:"Taza limpia y brillante.",catNp:"Fruta, dulzor y cuerpo.",catHp:"Dulzor y cuerpo sedoso.",catXp:"Anaeróbicos, fermentaciones y procesos únicos.",
       prep:"Propuesta preparada exclusivamente para",ref:"Referencia",date:"Fecha",valid:"Válida hasta",inco:"Términos",sel:"Lotes seleccionados para ti",sum:"Resumen de la propuesta",lot:"Lote",farm:"Finca",proc:"Proceso",pr:"Precio",confirm:"Confirmar interés",reqS:"Pedir muestras de esta selección",nf:"Esta propuesta no existe o ya no está disponible.",avl:"Sacos disp.",from:"De"},
   en:{eyebrowL:"Green coffee\nthat travels\nwith you.",now:"Current offer",shop:"See lots",req:"Request sample",newc:"New crop",best:"Best of the offer",all:"All",viewall:"View all",
-      perks:[["FOB Colombia","Prices per pound"],["Samples","100 g per lot"],["SCA score","Lab cupped"],["Traceability","Farm and producer"]],
+      perks:[["FOB Colombia","Prices per kilo"],["Samples","100 g per lot"],["SCA score","Lab cupped"],["Traceability","Farm and producer"]],
       season:"New season",micro:"Microlots",disc:"Selected farm lots from Colombia, cupped and ready to export.",explore:"Explore lots",
-      bags:"bags",lb:"USD/lb",avail:"Available",reserved:"Reserved",sold:"Sold",contact:"Contact",nolots:"No lots published yet.",lots:"lots",
+      bags:"bags",lb:"USD/kg",avail:"Available",reserved:"Reserved",sold:"Sold",contact:"Contact",nolots:"No lots published yet.",lots:"lots",
       catW:"Washed",catN:"Naturals",catH:"Honey",catX:"Exotics",catWp:"Clean, bright cup.",catNp:"Fruit, sweetness and body.",catHp:"Sweetness and silky body.",catXp:"Anaerobic, fermented and unique processes.",
       prep:"Offer prepared exclusively for",ref:"Reference",date:"Date",valid:"Valid until",inco:"Terms",sel:"Lots selected for you",sum:"Offer summary",lot:"Lot",farm:"Farm",proc:"Process",pr:"Price",confirm:"Confirm interest",reqS:"Request samples of this selection",nf:"This offer does not exist or is no longer available.",avl:"Bags avail.",from:"From"}
 };
@@ -547,7 +547,7 @@ function vLotes(){
   return '<div class="wrap"><div class="pagehead"><div><div class="eyebrow">Oferta de café verde</div><h1>Lotes</h1></div>'+
     '<div class="toolbar"><label class="sr" for="lotQ">Buscar lote</label><input id="lotQ" class="search" data-input="lotQ" placeholder="Buscar finca, región, variedad…" value="'+esc(ui.lotQ)+'">'+
     '<button class="btn ghost" data-view-go="vitrina">Ver vitrina</button><button class="btn" data-action="newOffer">+ Nuevo lote</button></div></div>'+
-    (rows.length?'<div class="tablebox"><table><thead><tr><th>Código</th><th>Finca / productor</th><th>Región</th><th>Variedad · proceso</th><th style="text-align:right">SCA</th><th style="text-align:right">USD/lb</th><th style="text-align:right">Sacos</th><th>Estado</th><th>Vitrina</th><th></th></tr></thead><tbody>'+
+    (rows.length?'<div class="tablebox"><table><thead><tr><th>Código</th><th>Finca / productor</th><th>Región</th><th>Variedad · proceso</th><th style="text-align:right">SCA</th><th style="text-align:right">USD/kg</th><th style="text-align:right">Sacos</th><th>Estado</th><th>Vitrina</th><th></th></tr></thead><tbody>'+
       rows.map(o=>'<tr><td><b>'+esc(o.code||"—")+'</b></td><td>'+esc(o.farm||"")+'<div class="muted">'+esc(o.producer||"")+'</div></td><td>'+esc(o.region||"")+'</td><td>'+esc(o.variety||"")+'<div class="muted">'+esc(o.process||"")+'</div></td><td class="num">'+esc(o.score||"")+'</td><td class="num">'+(num(o.price)!=null?num(o.price).toFixed(2):"")+'</td><td class="num">'+esc(o.bags||"")+'</td><td>'+pill(LOTSTAT,o.status||"disponible")+'</td><td>'+((o.published===false||o.published==="no")?'<span class="pill p-gray">Oculto</span>':'<span class="pill p-ok">Publicado</span>')+'</td>'+
       '<td style="white-space:nowrap"><button class="iconbtn" data-action="editOffer" data-id="'+esc(o.id)+'" aria-label="Editar lote">'+ICON.edit+'</button> <button class="iconbtn" data-action="delOffer" data-id="'+esc(o.id)+'" aria-label="Borrar lote">'+ICON.trash+'</button></td></tr>').join("")+
       '</tbody></table></div>':'<div class="empty"><b>Aún no tienes lotes</b>Crea tu primer lote para que aparezca en la vitrina.<div style="margin-top:14px"><button class="btn" data-action="newOffer">+ Nuevo lote</button></div></div>')+
@@ -635,7 +635,7 @@ function propLots(p){return Object.keys(p.lotPrices||{}).map(id=>({o:S.offers.fi
 function propText(p){
   const t=T[p.lang]||T.es,st=setts();
   const lines=[t.prep+" "+(p.clientName||""),(p.title||""),"",p.message||"",""];
-  propLots(p).forEach(({o,ov})=>{const pr=num(ov)!=null?num(ov):num(o.price);lines.push("• "+[o.code,o.farm,o.region,o.variety,o.process].filter(Boolean).join(" · ")+(o.score?" · SCA "+o.score:"")+(pr!=null?" · $"+pr.toFixed(2)+" USD/lb "+(p.incoterm||""):""));});
+  propLots(p).forEach(({o,ov})=>{const pr=num(ov)!=null?num(ov):num(o.price);lines.push("• "+[o.code,o.farm,o.region,o.variety,o.process].filter(Boolean).join(" · ")+(o.score?" · SCA "+o.score:"")+(pr!=null?" · $"+pr.toFixed(2)+" USD/kg "+(p.incoterm||""):""));});
   lines.push("",t.valid+": "+(p.validUntil||"—"),"",ART_URL+"#p-"+p.id,"",st.brand+(st.email?" · "+st.email:"")+(st.whatsapp?" · "+st.whatsapp:""));
   return lines.join("\n");
 }
@@ -725,7 +725,7 @@ function reqText(p,d){
 function propLotCard(p,o,ov,lang,admin){
   const t=T[lang]||T.es,tx=TX[lang],d=getDraft(p.id),it=d.items[o.id]||{};
   const img=safeUrl(o.imageUrl),pr=num(ov)!=null?num(ov):num(o.price);
-  const showP=admin||priceShown(p,o.id);
+  const showP=priceShown(p,o.id);
   const canBuy=p.phase==="compra"&&!!(p.priceLots||{})[o.id];
   const reqd=p.request&&p.request.items&&p.request.items[o.id];
   return '<article class="lot"><div class="pic'+(img?' has':'')+'"'+(img?' style="background-image:url(&quot;'+esc(img)+'&quot;)"':'')+'>'+
@@ -734,7 +734,7 @@ function propLotCard(p,o,ov,lang,admin){
     '<div class="body"><div class="eyebrow">'+esc(o.code||"")+(o.region?' · '+esc(o.region):'')+'</div><h3>'+esc(o.farm||"")+'</h3>'+
       '<div class="meta">'+[o.producer,o.variety,procName(o.process,lang==="en"),o.altitude?o.altitude+" m":""].filter(Boolean).map(esc).join(" · ")+'</div>'+
       noteChips(o)+
-      '<div class="row"><div class="price">'+(showP&&pr!=null?'$'+pr.toFixed(2)+' <small>USD/lb '+esc(p.incoterm||"")+'</small>':'<small style="font-size:13px">'+esc(tx.onreq)+'</small>')+(admin&&!priceShown(p,o.id)?' <span class="pill p-gray" title="El cliente no ve este precio">oculto</span>':'')+'</div><div class="meta">'+(o.bags?esc(o.bags)+' '+t.bags:'')+'</div></div>'+
+      '<div class="row"><div class="price">'+(showP&&pr!=null?'$'+pr.toFixed(2)+' <small>USD/kg '+esc(p.incoterm||"")+'</small>':'<small style="font-size:13px">'+esc(tx.onreq)+'</small>')+'</div><div class="meta">'+(o.bags?esc(o.bags)+' '+t.bags:'')+'</div></div>'+
       '<div class="noprint" role="group" aria-label="'+esc(o.code||o.farm||"")+'" style="display:flex;gap:6px;margin-top:8px">'+
         '<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="muestra" aria-pressed="'+(it.mode==="muestra")+'">'+esc(tx.smp)+'</button>'+
         (canBuy?'<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="compra" aria-pressed="'+(it.mode==="compra")+'">'+esc(tx.buy)+'</button>':'')+
@@ -830,7 +830,7 @@ function fieldLotPrices(v){
   v=v||{};
   if(!S.offers.length)return '<div class="full muted">Primero crea lotes en la pestaña Lotes.</div>';
   return '<fieldset class="full" style="border:0;padding:0;margin:0"><legend style="font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:8px">Lotes y precio especial para este cliente (deja el precio vacío para usar el de la lista)</legend><div style="display:flex;flex-direction:column;gap:6px">'+
-    S.offers.slice().sort((a,b)=>String(a.code||"").localeCompare(String(b.code||""))).map(o=>'<div style="display:grid;grid-template-columns:auto 1fr 130px;gap:10px;align-items:center;border:1px solid var(--line);padding:8px 10px"><input type="checkbox" id="pl_'+esc(o.id)+'" name="pl" value="'+esc(o.id)+'"'+(o.id in v?' checked':'')+' style="min-height:0;width:18px;height:18px"><label for="pl_'+esc(o.id)+'" style="font-weight:400;color:var(--ink);font-size:14px;flex-direction:row">'+esc((o.code||"")+" · "+(o.farm||"")+(o.score?" · SCA "+o.score:"")+(num(o.price)!=null?" · lista $"+num(o.price).toFixed(2):""))+'</label><input aria-label="Precio especial USD/lb para '+esc(o.code||o.farm||"")+'" name="pp_'+esc(o.id)+'" type="number" step="0.01" placeholder="USD/lb" value="'+esc(v[o.id]!=null?v[o.id]:"")+'"></div>').join("")+
+    S.offers.slice().sort((a,b)=>String(a.code||"").localeCompare(String(b.code||""))).map(o=>'<div style="display:grid;grid-template-columns:auto 1fr 130px;gap:10px;align-items:center;border:1px solid var(--line);padding:8px 10px"><input type="checkbox" id="pl_'+esc(o.id)+'" name="pl" value="'+esc(o.id)+'"'+(o.id in v?' checked':'')+' style="min-height:0;width:18px;height:18px"><label for="pl_'+esc(o.id)+'" style="font-weight:400;color:var(--ink);font-size:14px;flex-direction:row">'+esc((o.code||"")+" · "+(o.farm||"")+(o.score?" · SCA "+o.score:"")+(num(o.price)!=null?" · lista $"+num(o.price).toFixed(2):""))+'</label><input aria-label="Precio especial USD/kg para '+esc(o.code||o.farm||"")+'" name="pp_'+esc(o.id)+'" type="number" step="0.01" placeholder="USD/kg" value="'+esc(v[o.id]!=null?v[o.id]:"")+'"></div>').join("")+
   '</div></fieldset>';
 }
 const propFields=()=>[
@@ -970,7 +970,7 @@ const offerFields=()=>[
   {name:"farm",label:"Finca",req:true},{name:"producer",label:"Productor"},
   {name:"region",label:"Región",ph:"Huila, Nariño…"},{name:"altitude",label:"Altitud (m)",type:"number"},
   {name:"variety",label:"Variedad",ph:"Caturra, Gesha…"},{name:"process",label:"Proceso",type:"select",options:PROCESSES},
-  {name:"score",label:"Puntaje SCA",type:"number",step:"0.25"},{name:"price",label:"Precio USD/lb (FOB)",type:"number",step:"0.01"},
+  {name:"score",label:"Puntaje SCA",type:"number",step:"0.25"},{name:"price",label:"Precio USD/kg (FOB)",type:"number",step:"0.01"},
   {name:"bags",label:"Sacos disponibles",type:"number"},{name:"bagSize",label:"Peso por saco (kg)",type:"number",def:"70"},
   {name:"harvest",label:"Cosecha",ph:"2026"},{name:"published",label:"Mostrar en la vitrina",type:"select",options:[{k:"si",l:"Sí"},{k:"no",l:"No"}]},
   {name:"featured",label:"Lote destacado",type:"select",options:[{k:"no",l:"No"},{k:"si",l:"Sí"}]},
