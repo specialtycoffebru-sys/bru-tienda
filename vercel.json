@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/kamikam", "destination": "/verde.html" },
+    { "source": "/kamikam/", "destination": "/verde.html" }
+  ]
+}
