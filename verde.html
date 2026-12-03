@@ -266,6 +266,9 @@ body.dash .pagehead h1{font-size:34px}
 .langsw{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .langsw button{border:0;background:transparent;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;min-height:32px}
 .langsw button[aria-pressed="true"]{background:var(--ink);color:#fff}
+[hidden]{display:none!important}
+body:not(.dash) #side{display:none}
+#reqBox{scroll-margin-top:90px}
 .orderbar{position:sticky;bottom:16px;z-index:5;margin:20px auto 0;max-width:640px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);font-size:14px}
 
 @media print{
@@ -455,11 +458,11 @@ function render(){
   {const cl=view==="propuesta"?((S.proposals.find(x=>x.id===propId)||{}).lang):st.lang;const L=ui.clientLang||cl||"es";document.querySelectorAll(".langsw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===L)));document.documentElement.lang=store?L:"es";}
   document.getElementById("backPanel").hidden=!(store&&isAdmin);
   document.getElementById("tbLeft").textContent=st.tagline;
-  document.getElementById("tbRight").textContent=[st.email,st.whatsapp].filter(Boolean).join(" · ")||"FOB · Muestras · Trazabilidad";
+  document.getElementById("tbRight").textContent=[st.email,st.whatsapp].filter(Boolean).join(" · ")||(store&&curLang==="en"?"FOB · Samples · Traceability":"FOB · Muestras · Trazabilidad");
   document.querySelectorAll(".nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===view?"page":"false"));
   const app=document.getElementById("app");
   setTimeout(()=>{if(ui.focusCreate&&view==="propuestas"){ui.focusCreate=false;const b=document.getElementById("createBox");if(b){b.scrollIntoView({block:"start"});const f=b.querySelector("select,button");if(f)f.focus();}}},0);
-  if(needLogin&&!(view==="vitrina"||view==="propuesta")){document.body.classList.add("store");document.body.classList.remove("dash");document.getElementById("backPanel").hidden=true;app.innerHTML=vLogin();return;}
+  if((needLogin||!isAdmin)&&!(view==="vitrina"||view==="propuesta")){document.body.classList.add("store");document.body.classList.remove("dash");document.getElementById("backPanel").hidden=true;app.innerHTML=vLogin();return;}
   app.innerHTML={vitrina:vVitrina,lotes:vLotes,crm:vCRM,muestras:vMuestras,prospectos:vProspectos,propuestas:vPropuestas,propuesta:vPropuesta,resumen:vResumen}[view]();
 }
 
@@ -467,7 +470,7 @@ function procGroup(p){p=(p||"").toLowerCase();if(p.startsWith("lav"))return "W";
 const BADGES=[{k:"",es:"Sin insignia",en:""},{k:"nuevo",es:"Nuevo",en:"New"},{k:"top",es:"Más vendido",en:"Best seller"},{k:"popular",es:"Popular",en:"Popular"},{k:"exotico",es:"Exótico",en:"Exotic"},{k:"limitado",es:"Edición limitada",en:"Limited"},{k:"micro",es:"Microlote",en:"Microlot"}];
 function badgeHtml(o,en){const b=BADGES.find(x=>x.k===o.badge&&x.k);return b?'<span class="tag">'+esc(en?b.en:b.es)+'</span>':'';}
 function noteChips(o){const n=String((curLang==="en"&&o.notesEn)?o.notesEn:(o.notes||"")).split(/[,;·\n]+/).map(x=>x.trim()).filter(Boolean);return n.length?'<div class="nchips">'+n.slice(0,8).map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'';}
-function carousel(id,html){return '<div class="carwrap"><button class="iconbtn carbtn prev noprint" data-action="car" data-dir="-1" data-target="'+id+'" aria-label="Anterior">'+ICON.left+'</button><div class="carousel" id="'+id+'" tabindex="0">'+html+'</div><button class="iconbtn carbtn next noprint" data-action="car" data-dir="1" data-target="'+id+'" aria-label="Siguiente">'+ICON.right+'</button></div>';}
+function carousel(id,html){return '<div class="carwrap"><button class="iconbtn carbtn prev noprint" data-action="car" data-dir="-1" data-target="'+id+'" aria-label="'+(curLang==="en"?"Previous":"Anterior")+'">'+ICON.left+'</button><div class="carousel" id="'+id+'" tabindex="0">'+html+'</div><button class="iconbtn carbtn next noprint" data-action="car" data-dir="1" data-target="'+id+'" aria-label="'+(curLang==="en"?"Next":"Siguiente")+'">'+ICON.right+'</button></div>';}
 function lotCard(o,t,ov){
   const img=safeUrl(o.imageUrl);
   const stat={disponible:t.avail,reservado:t.reserved,vendido:t.sold}[o.status||"disponible"]||t.avail;
@@ -644,8 +647,8 @@ function vPropuestas(){
   '</div>';
 }
 const PACKS=[{k:"kg12",es:"12 kg",en:"12 kg"},{k:"kg24",es:"24 kg",en:"24 kg"},{k:"kg35",es:"35 kg",en:"35 kg"},{k:"kg70",es:"70 kg",en:"70 kg"},{k:"otro",es:"Otro",en:"Other"}];
-const TX={es:{how:"Elige los lotes de los que quieres muestra (100 g) y envíanos tu solicitud.",howBuy:"Ya puedes comprar los lotes habilitados: elige presentación y número de sacos.",smp:"Muestra 100 g",buy:"Comprar",none:"Sin selección",bags:"Sacos",pack:"Empaque",pres:"Presentaciones",choosePack:"Elige la presentación",more:"Solicitar más cantidad de muestra",send:"Enviar solicitud",sentOk:"¡Solicitud enviada! Te responderemos pronto.",sel:"seleccionados",orderS:"Pedir muestras",orderB:"Pedir",moreSubj:"Solicitud de más muestra",moreBody:"Hola, me gustaría recibir más cantidad de muestra de este lote. Cantidad (g): ",lotNote:"Tu nota para este lote",lotNotePh:"Ej.: perfil que buscas, fecha de embarque…",onreq:"Precio a solicitud",your:"Tu solicitud",nS:"muestras",nB:"lotes para comprar",who:"Tu nombre",notes:"Notas (dirección de envío de muestras, fechas…)",wa:"Enviar por WhatsApp",mail:"Enviar por email",cp:"Copiar solicitud",empty:"Aún no has elegido ningún lote.",copied:"Solicitud copiada. Pégala en tu correo o WhatsApp.",mailTo:"Correo",reqTitle:"Solicitud de",prices:"Precios disponibles para los lotes marcados."},
-            en:{how:"Choose the lots you want a 100 g sample of, then send us your request.",howBuy:"You can now buy the enabled lots: choose packaging and number of bags.",smp:"Sample 100 g",buy:"Buy",none:"No selection",bags:"Bags",pack:"Packaging",pres:"Packaging options",choosePack:"Choose your packaging",more:"Request a larger sample",send:"Send request",sentOk:"Request sent! We will get back to you soon.",sel:"selected",orderS:"Request samples",orderB:"Place order",moreSubj:"Larger sample request",moreBody:"Hi, I would like to receive a larger sample of this lot. Amount (g): ",lotNote:"Your note for this lot",lotNotePh:"E.g. profile you need, shipping date…",onreq:"Price on request",your:"Your request",nS:"samples",nB:"lots to buy",who:"Your name",notes:"Notes (sample shipping address, dates…)",wa:"Send via WhatsApp",mail:"Send via email",cp:"Copy request",empty:"You haven't chosen any lot yet.",copied:"Request copied. Paste it into your email or WhatsApp.",mailTo:"Email",reqTitle:"Request from",prices:"Prices shown for the marked lots."}};
+const TX={es:{how:"Elige los lotes de los que quieres muestra (100 g) y envíanos tu solicitud.",howBuy:"Ya puedes comprar los lotes habilitados: elige presentación y número de sacos.",smp:"Muestra 100 g",buy:"Comprar",none:"Sin selección",bags:"Sacos",pack:"Empaque",pres:"Presentaciones",choosePack:"Elige la presentación",more:"Solicitar más cantidad de muestra",send:"Enviar solicitud",sentOk:"¡Solicitud enviada! Te responderemos pronto.",sel:"seleccionados",orderS:"Pedir muestras",orderB:"Pedir",moreSubj:"Solicitud de más muestra",moreBody:"Hola, me gustaría recibir más cantidad de muestra de este lote. Cantidad (g): ",lotNote:"Tu nota para este lote",lotNotePh:"Ej.: perfil que buscas, fecha de embarque…",onreq:"Precio a solicitud",your:"Tu solicitud",nS:"muestras",nS1:"muestra",nB:"lotes para comprar",nB1:"lote para comprar",who:"Tu nombre",notes:"Notas (dirección de envío de muestras, fechas…)",wa:"Enviar por WhatsApp",mail:"Enviar por email",cp:"Copiar solicitud",empty:"Aún no has elegido ningún lote.",copied:"Solicitud copiada. Pégala en tu correo o WhatsApp.",mailTo:"Correo",reqTitle:"Solicitud de",prices:"Precios disponibles para los lotes marcados."},
+            en:{how:"Choose the lots you want a 100 g sample of, then send us your request.",howBuy:"You can now buy the enabled lots: choose packaging and number of bags.",smp:"Sample 100 g",buy:"Buy",none:"No selection",bags:"Bags",pack:"Packaging",pres:"Packaging options",choosePack:"Choose your packaging",more:"Request a larger sample",send:"Send request",sentOk:"Request sent! We will get back to you soon.",sel:"selected",orderS:"Request samples",orderB:"Place order",moreSubj:"Larger sample request",moreBody:"Hi, I would like to receive a larger sample of this lot. Amount (g): ",lotNote:"Your note for this lot",lotNotePh:"E.g. profile you need, shipping date…",onreq:"Price on request",your:"Your request",nS:"samples",nS1:"sample",nB:"lots to buy",nB1:"lot to buy",who:"Your name",notes:"Notes (sample shipping address, dates…)",wa:"Send via WhatsApp",mail:"Send via email",cp:"Copy request",empty:"You haven't chosen any lot yet.",copied:"Request copied. Paste it into your email or WhatsApp.",mailTo:"Email",reqTitle:"Request from",prices:"Prices shown for the marked lots."}};
 const draft={};
 function getDraft(pid){if(!draft[pid])draft[pid]={items:{},who:"",notes:""};return draft[pid];}
 const DEF_PACKS_TXT=PACKS.filter(p=>p.k!=="otro").map(p=>p.es+" | "+p.en).join("\n");
@@ -693,7 +696,7 @@ function propLotCard(p,o,ov,lang,admin){
         '<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="muestra" aria-pressed="'+(it.mode==="muestra")+'">'+esc(tx.smp)+'</button>'+
         (canBuy?'<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="compra" aria-pressed="'+(it.mode==="compra")+'">'+esc(tx.buy)+'</button>':'')+
         (setts().email?'<a class="iconbtn" style="flex:none;width:40px;height:40px" title="'+esc(tx.more)+'" aria-label="'+esc(tx.more)+'" href="mailto:'+esc(encodeURIComponent(setts().email))+'?subject='+esc(encodeURIComponent(tx.moreSubj+" · "+(o.code||"")+" · "+(p.clientName||"")+" · "+(p.ref||"")))+'&amp;body='+esc(encodeURIComponent(tx.moreBody+"\n\n"+(o.code||"")+" "+(o.farm||"")))+'">'+ICON.mailplus+'</a>':'')+'</div>'+
-      (function(){const av=getPacks();const cur=av.some(k=>k.k===it.pack)?it.pack:lotPacks(o)[0].k;
+      (function(){const av=lotPacks(o);const cur=av.some(k=>k.k===it.pack)?it.pack:av[0].k;
         if(!canBuy||it.mode!=="compra")return '';
         return '<div class="packs pick" role="radiogroup" aria-label="'+esc(tx.pack)+'">'+av.map(k=>'<button class="pk" role="radio" aria-checked="'+(cur===k.k)+'" data-action="selPack" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-pack="'+esc(k.k)+'">'+esc(packTxt(o,k,lang==="en"))+'</button>').join("")+'</div>';})()+
       (it.mode==="compra"&&canBuy?'<input aria-label="'+esc(tx.bags)+'" class="mini" type="number" min="1" placeholder="'+esc(tx.bags)+'" data-sel="bags" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" value="'+esc(it.bags||"")+'">':'')+
@@ -717,7 +720,7 @@ function vPropuesta(){
     '<div class="wrap noprint" style="padding-top:14px;padding-bottom:0"><div class="card"><h2>Panel privado: lo que el cliente no ve</h2>'+
       '<p class="muted" style="margin:0 0 10px">Etapa: <b>'+(p.phase==="compra"?"Compra habilitada en "+Object.keys(p.priceLots||{}).length+" lote(s), con precio":"Solo muestras (sin precios)")+'</b>. Las selecciones que hagas abajo son solo de prueba y no se guardan.</p>'+
       (reqSummary?'<div class="eyebrow" style="margin:8px 0">Solicitud recibida '+fmtDate((r.receivedAt||"").slice(0,10))+'</div><div class="feed">'+reqSummary+'</div>'+(r.notes?'<p style="margin:8px 0 0;font-size:13px">“'+esc(r.notes)+'”</p>':'')+(r.raw?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Ver mensaje completo del cliente (con sus notas por lote)</summary><pre style="white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:12px;padding:10px;margin:8px 0 0">'+esc(r.raw)+'</pre></details>':'')+
-        (Object.values(r.items).some(i=>i.mode==="muestra")?'<div style="margin-top:12px"><button class="btn sm ghost" data-action="reqToSample" data-id="'+esc(p.id)+'">Crear envío de muestras en Muestras</button></div>':''):'<p class="muted" style="margin:0">Aún no registras la solicitud del cliente. Cuando te llegue su mensaje, usa “Registrar solicitud del cliente” y pega el texto.</p>')+
+        ((p.requests||[]).length?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Solicitudes anteriores ('+p.requests.length+')</summary>'+p.requests.map(q=>'<div style="margin-top:8px;font-size:12px"><b>'+fmtDate((q.receivedAt||"").slice(0,10))+'</b><pre style="white-space:pre-wrap;margin:4px 0 0;font-size:12px">'+esc(q.raw||"")+'</pre></div>').join("")+'</details>':'')+(Object.values(r.items).some(i=>i.mode==="muestra")?'<div style="margin-top:12px"><button class="btn sm ghost" data-action="reqToSample" data-id="'+esc(p.id)+'">Crear envío de muestras en Muestras</button></div>':''):'<p class="muted" style="margin:0">Aún no registras la solicitud del cliente. Cuando te llegue su mensaje, usa “Registrar solicitud del cliente” y pega el texto.</p>')+
     '</div></div>':'')+
   '<section class="prop-hero" style="background:'+esc(acc)+';color:#fff;padding:48px 32px 40px"><div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:end" class="phead">'+
     '<div><div class="eyebrow" style="color:rgba(255,255,255,.8)">'+esc(t.prep)+'</div>'+
@@ -725,7 +728,7 @@ function vPropuesta(){
     '<div style="font-size:15px;color:rgba(255,255,255,.9)">'+esc([p.contactName,p.clientName,p.clientCountry].filter(Boolean).join(" · "))+'</div></div>'+
     '<dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;border-top:1px solid rgba(255,255,255,.35);padding-top:14px">'+
       '<dt style="opacity:.75">'+esc(t.ref)+'</dt><dd style="margin:0;font-weight:600">'+esc(p.ref||"")+'</dd>'+
-      '<dt style="opacity:.75">'+esc(t.date)+'</dt><dd style="margin:0">'+fmtDate((p.createdAt||"").slice(0,10))+'</dd>'+
+      '<dt style="opacity:.75">'+esc(t.date)+'</dt><dd style="margin:0">'+fmtDate((p.createdAt||p.updatedAt||"").slice(0,10))+'</dd>'+
       '<dt style="opacity:.75">'+esc(t.valid)+'</dt><dd style="margin:0">'+fmtDate(p.validUntil)+'</dd>'+
       '<dt style="opacity:.75">'+esc(t.inco)+'</dt><dd style="margin:0">'+esc(p.incoterm||"")+'</dd>'+
       '<dt style="opacity:.75">'+esc(t.from)+'</dt><dd style="margin:0">'+esc(st.brand)+'</dd></dl>'+
@@ -735,14 +738,14 @@ function vPropuesta(){
     '<div class="secthead"><div><h2>'+esc(t.sel)+'</h2><p class="muted" style="margin:6px 0 0">'+esc(p.phase==="compra"?tx.howBuy:tx.how)+'</p></div><span class="eyebrow">'+lots.length+' '+esc(t.lots)+'</span></div>'+
     (lots.length?carousel("carP",lots.map(x=>propLotCard(p,x.o,x.ov,lang,admin)).join("")):'<div class="empty">—</div>')+
     '<section class="card noprint" id="reqBox" style="margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px" aria-label="'+esc(tx.your)+'"><div class="phead2"><h2>'+esc(tx.your)+'</h2>'+
-      '<p style="margin:0 0 12px;font-size:15px"><b>'+nS+'</b> '+esc(tx.nS)+' · <b>'+nB+'</b> '+esc(tx.nB)+'</p>'+
+      '<p style="margin:0 0 12px;font-size:15px"><b>'+nS+'</b> '+esc(nS===1?tx.nS1:tx.nS)+' · <b>'+nB+'</b> '+esc(nB===1?tx.nB1:tx.nB)+'</p>'+
       '<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:10px" for="rqWho">'+esc(tx.who)+'<input id="rqWho" class="search" style="min-width:0" data-rq="who" data-pid="'+esc(p.id)+'" value="'+esc(d.who)+'"></label>'+
       '<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink2)" for="rqNotes">'+esc(tx.notes)+'<textarea id="rqNotes" data-rq="notes" data-pid="'+esc(p.id)+'" style="border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:84px;font-size:16px">'+esc(d.notes)+'</textarea></label></div>'+
       '<div style="display:flex;flex-direction:column;gap:10px;justify-content:flex-end">'+
         (nS+nB?'<pre style="margin:0;white-space:pre-wrap;background:var(--bg);border-radius:14px;padding:12px;font-size:12px;max-height:200px;overflow:auto">'+esc(txt)+'</pre>':'<p class="muted" style="margin:0">'+esc(tx.empty)+'</p>')+
         (d.sent?'<p style="margin:0;font-weight:600">'+esc(tx.sentOk)+'</p>':'')+(nS+nB?'<button class="btn" data-action="sendReq" data-id="'+esc(p.id)+'">'+esc(tx.send)+' →</button>'+(waHref?'<a class="btn ghost" href="'+esc(waHref)+'" target="_blank" rel="noopener">'+esc(tx.wa)+'</a>':'')+(mailHref?'<a class="btn ghost" href="'+esc(mailHref)+'">'+esc(tx.mail)+'</a>':'')+'<button class="btn ghost" data-action="copyReq" data-id="'+esc(p.id)+'">'+esc(tx.cp)+'</button>'+(st.email?'<span class="muted" style="font-size:13px">'+esc(tx.mailTo)+': '+esc(st.email)+(st.whatsapp?' · WhatsApp '+esc(st.whatsapp):'')+'</span>':''):'')+
       '</div></section>'+
-    (nS+nB?'<div class="orderbar noprint" role="region" aria-label="'+esc(tx.your)+'"><span><b>'+(nS+nB)+'</b> '+esc(tx.sel)+' · '+nS+' '+esc(tx.nS)+(nB?' · '+nB+' '+esc(tx.nB):'')+'</span><button class="btn" data-action="pedir">'+esc(nB?tx.orderB:tx.orderS)+' →</button></div>':'')+
+    (nS+nB?'<div class="orderbar noprint" role="region" aria-label="'+esc(tx.your)+'"><span><b>'+(nS+nB)+'</b> '+esc(tx.sel)+' · '+nS+' '+esc(nS===1?tx.nS1:tx.nS)+(nB?' · '+nB+' '+esc(nB===1?tx.nB1:tx.nB):'')+'</span><button class="btn" data-action="pedir">'+esc(nB?tx.orderB:tx.orderS)+' →</button></div>':'')+
     '<section class="prop-cta" style="margin-top:28px;background:'+esc(acc)+';color:#fff;padding:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div><div class="serif" style="font-weight:700;font-size:26px">'+esc(st.brand)+'</div><div style="font-size:14px;opacity:.9;margin-top:4px">'+esc([st.tagline,st.email,st.whatsapp].filter(Boolean).join(" · "))+'</div></div></section>'+
   '</div>';
 }
@@ -991,13 +994,13 @@ document.addEventListener("click",e=>{
       else{a.disabled=false;showNote(lang==="en"?"We could not send your request. Please try WhatsApp or email.":"No se pudo enviar. Intenta por WhatsApp o email.");}}).catch(()=>{a.disabled=false;});}
   else if(act==="logout"){try{localStorage.removeItem(LS_TOK);localStorage.removeItem(LS_USR);}catch(_){}location.hash="";location.reload();}
   else if(act==="lang"){ui.clientLang=a.dataset.l;render();}
-  else if(act==="pedir"){const b=document.getElementById("reqBox");if(b){b.scrollIntoView({behavior:"smooth",block:"center"});const f=document.getElementById("rqWho");if(f)setTimeout(()=>f.focus(),400);}}
+  else if(act==="pedir"){const b=document.getElementById("reqBox");if(b){b.scrollIntoView({behavior:"smooth",block:"start"});const f=document.getElementById("rqWho");if(f)setTimeout(()=>f.focus(),400);}}
   else if(act==="clLot"){ui.cl=ui.cl||{};ui.cl.lots=ui.cl.lots||{};if(ui.cl.lots[id])delete ui.cl.lots[id];else ui.cl.lots[id]=true;render();}
   else if(act==="quickLink"){const c=ui.cl||{};const cl=S.clients.find(x=>x.id===c.clientId);const ids=Object.keys(c.lots||{});
     if(!cl){showNote("Elige el cliente.");return;}if(!ids.length){showNote("Elige al menos un lote.");return;}
     const lp={};ids.forEach(i=>lp[i]=null);const d=new Date();d.setDate(d.getDate()+30);
     const vu=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    const p={clientId:cl.id,clientName:cl.company||"",clientCountry:cl.country||"",contactName:cl.contact||"",lang:c.lang||"en",incoterm:c.incoterm||"FOB Colombia",accent:"#111111",status:"enviada",phase:"muestras",validUntil:vu,showPrices:"no",lotPrices:lp,
+    const p={createdAt:now(),clientId:cl.id,clientName:cl.company||"",clientCountry:cl.country||"",contactName:cl.contact||"",lang:c.lang||"en",incoterm:c.incoterm||"FOB Colombia",accent:"#111111",status:"enviada",phase:"muestras",validUntil:vu,showPrices:"no",lotPrices:lp,
       title:(c.lang==="es"?"Selección de café verde de Colombia":"Colombian green coffee selection"),ref:"OF-"+(cl.company||"X").replace(/[^A-Za-z0-9]/g,"").slice(0,4).toUpperCase()+"-"+today().replace(/-/g,"").slice(2)};
     save("proposals",p).then(nid=>{if(nid){ui.lastLink=nid;ui.cl={};render();const l=ART_URL+"#p-"+nid;copy(l,"Link creado y copiado: "+l);}});}
   else if(act==="car"){const el=document.getElementById(a.dataset.target);if(el){const c=el.querySelector(".lot");el.scrollBy({left:parseInt(a.dataset.dir,10)*((c?c.offsetWidth:300)+18),behavior:"smooth"});}}

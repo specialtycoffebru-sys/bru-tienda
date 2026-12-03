@@ -121,6 +121,7 @@ module.exports = async function handler(req, res) {
         items[lid] = { mode: it.mode === 'compra' ? 'compra' : 'muestra', bags: String(it.bags || '').slice(0, 10), pack: String(it.pack || '').slice(0, 40), note: String(it.note || '').slice(0, 400) };
       });
       if (!Object.keys(items).length) return send(res, 400, { ok: false, error: 'empty' });
+      if (prop.request && prop.request.receivedAt) { prop.requests = [prop.request].concat(Array.isArray(prop.requests) ? prop.requests : []).slice(0, 20); }
       prop.request = { items: items, notes: String(b.notes || '').slice(0, 1500), who: String(b.who || '').slice(0, 120), raw: String(b.text || '').slice(0, 4000), receivedAt: new Date().toISOString(), via: 'link' };
       if (prop.status === 'borrador' || prop.status === 'enviada' || !prop.status) prop.status = 'negociando';
       prop.updatedAt = new Date().toISOString();
