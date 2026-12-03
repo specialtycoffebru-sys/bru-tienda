@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|verde\\.html).*)",
+      "has": [{ "type": "host", "value": "(?:www\\.)?kamikam\\.[a-z.]+" }],
+      "destination": "/verde.html"
+    }
+  ]
+}
