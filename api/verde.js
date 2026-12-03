@@ -131,10 +131,16 @@ module.exports = async function handler(req, res) {
       });
       if (!Object.keys(items).length) return send(res, 400, { ok: false, error: 'empty' });
       if (prop.request && prop.request.receivedAt) { prop.requests = [prop.request].concat(Array.isArray(prop.requests) ? prop.requests : []).slice(0, 20); }
-      prop.request = { items: items, notes: String(b.notes || '').slice(0, 1500), who: String(b.who || '').slice(0, 120), raw: String(b.text || '').slice(0, 4000), receivedAt: new Date().toISOString(), via: 'link' };
+      var ship = {};
+      ['company', 'addr', 'city', 'zip', 'country', 'phone', 'email'].forEach(function (k) { var v = String((b.ship || {})[k] || '').trim().slice(0, 200); if (v) ship[k] = v; });
+      prop.request = { items: items, notes: String(b.notes || '').slice(0, 1500), who: String(b.who || '').slice(0, 120), ship: ship, raw: String(b.text || '').slice(0, 4000), receivedAt: new Date().toISOString(), via: 'link' };
       if (prop.status === 'borrador' || prop.status === 'enviada' || !prop.status) prop.status = 'negociando';
       prop.updatedAt = new Date().toISOString();
       await upsert('proposals', rid, prop);
+      if (prop.clientId && Object.keys(ship).length) {
+        var cl = await getOne('clients', cleanId(prop.clientId));
+        if (cl) { cl.shipTo = Object.assign({ name: String(b.who || '').slice(0, 120) }, ship); if (!cl.phone && ship.phone) cl.phone = ship.phone; if (!cl.email && ship.email) cl.email = ship.email; cl.updatedAt = new Date().toISOString(); await upsert('clients', cleanId(prop.clientId), cl); }
+      }
       await telegram('☕ Nueva solicitud de café verde\n' + (prop.clientName || '') + ' · ' + (prop.ref || '') + '\n\n' + prop.request.raw);
       return send(res, 200, { ok: true });
     }
