@@ -244,6 +244,9 @@ details.rqd{margin-top:10px}details.rqd>summary,details>summary{cursor:pointer;f
 .rqnote{font-style:italic;color:var(--ink2);font-size:13px;margin-top:4px}
 .rqgen{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.rqgen p{margin:4px 0 0;font-size:14px;white-space:pre-line}
 .rqraw{white-space:pre-wrap;font-size:12px;margin:0}
+.strack{margin:18px 0 4px}.strack h2{margin:0 0 10px}.strow{padding:8px 0;border-top:1px solid var(--line)}.strow:first-of-type{border-top:0}
+.steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.steps span{font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+.steps span.on{background:var(--ink);color:#fff;border-color:var(--ink)}.steps i{width:18px;height:1px;background:var(--line)}
 .pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
 .pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
 .pqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
@@ -580,9 +583,9 @@ function vMuestras(){
       const items=list.filter(s=>(s.status||"preparando")===st.k).sort((a,b)=>String(b.sentDate||"").localeCompare(String(a.sentDate||"")));
       return '<section class="col" aria-label="'+esc(st.l)+'"><div class="ch"><span>'+esc(st.l)+'</span><span class="pill '+st.c+'">'+items.length+'</span></div>'+
         items.map(s=>{const c=S.clients.find(x=>x.id===s.clientId);return '<div class="scard"><b>'+esc(c?c.company:"Cliente borrado")+'</b>'+
-          '<div class="m">'+esc(c&&c.country||"")+(lotNames(s.lots).length?'<br>Lotes: '+esc(lotNames(s.lots).join(", ")):'')+'<br>Enviada: '+fmtDate(s.sentDate)+(s.courier||s.tracking?'<br>'+esc([s.courier,s.tracking].filter(Boolean).join(" · ")):'')+(s.feedback?'<br>“'+esc(s.feedback)+'”':'')+'</div>'+
+          '<div class="m">'+esc(c&&c.country||"")+(lotNames(s.lots).length?'<br>Lotes: '+esc(lotNames(s.lots).join(", ")):'')+'<br>Enviada: '+fmtDate(s.sentDate)+(s.courier||s.tracking?'<br>'+(trackUrl(s.courier,s.tracking)?'<a href="'+esc(trackUrl(s.courier,s.tracking))+'" target="_blank" rel="noopener">'+esc([s.courier,s.tracking].filter(Boolean).join(" · "))+' ↗</a>':esc([s.courier,s.tracking].filter(Boolean).join(" · "))):'')+(s.feedback?'<br>“'+esc(s.feedback)+'”':'')+'</div>'+
           '<div class="acts"><span>'+(i>0?'<button class="iconbtn" data-action="moveS" data-dir="-1" data-id="'+esc(s.id)+'" aria-label="Mover a la etapa anterior">'+ICON.left+'</button> ':'')+(i<SSTAT.length-1?'<button class="iconbtn" data-action="moveS" data-dir="1" data-id="'+esc(s.id)+'" aria-label="Mover a la siguiente etapa">'+ICON.right+'</button>':'')+'</span>'+
-          '<button class="iconbtn" data-action="editSample" data-id="'+esc(s.id)+'" aria-label="Editar envío">'+ICON.edit+'</button></div></div>';}).join("")+
+          '<span style="display:flex;gap:6px">'+((s.status==="enviada"||s.status==="recibida")?'<button class="iconbtn" data-action="mailSample" data-id="'+esc(s.id)+'" title="Avisar al cliente por correo" aria-label="Avisar al cliente por correo">✉</button>':'')+'<button class="iconbtn" data-action="editSample" data-id="'+esc(s.id)+'" aria-label="Editar envío">'+ICON.edit+'</button></span></div></div>';}).join("")+
         '</section>';}).join("")+'</div>':'<div class="empty"><b>Aún no registras muestras</b>Registra cada envío para saber quién las recibió, quién las evaluó y quién compró.<div style="margin-top:14px"><button class="btn" data-action="newSample">+ Registrar envío</button></div></div>')+
   '</div>';
 }
@@ -686,9 +689,19 @@ function itemPacks(it,o){
   return [];}
 function packKg(k){const m=String(packLabel(k,"es")).match(/([0-9]+(?:[.,][0-9]+)?)\s*kg/i);return m?parseFloat(m[1].replace(",",".")):0;}
 function packsTxt(list,lang){const t=list.map(([k,n])=>n+" × "+packLabel(k,lang)).join(", ");const kg=list.reduce((a,[k,n])=>a+packKg(k)*n,0);return t+(kg?" (≈ "+kg+" kg)":"");}
+function sampleTrack(p,lang){
+  const list=p.samples||S.samples.filter(x=>x.propId===p.id);
+  if(!list.length)return '';const en=lang==="en";
+  const steps=[["preparando",en?"Preparing":"Preparando"],["enviada",en?"Shipped":"Enviada"],["recibida",en?"Delivered":"Entregada"]];
+  const idx=k=>{const i=steps.findIndex(x=>x[0]===k);return i<0?2:i;};
+  return '<section class="card strack" aria-label="'+(en?"Your samples":"Tus muestras")+'"><h2>'+(en?"Your samples":"Tus muestras")+'</h2>'+list.map(s=>{const i=idx(s.status||"preparando");const tu=trackUrl(s.courier,s.tracking);
+    const lots=(s.lots||[]).map(id=>{const o=S.offers.find(x=>x.id===id);return o?o.code||o.farm:"";}).filter(Boolean).join(", ");
+    return '<div class="strow"><div class="steps">'+steps.map((st,j)=>'<span class="'+(j<=i?"on":"")+'">'+esc(st[1])+'</span>').join('<i></i>')+'</div>'+
+      '<div class="muted" style="font-size:13px;margin-top:6px">'+(lots?esc(lots)+' · ':'')+(s.sentDate&&i>=1?(en?"Shipped ":"Enviada ")+fmtDate(s.sentDate):'')+(s.courier||s.tracking?' · '+esc([s.courier,s.tracking].filter(Boolean).join(" ")):'')+(tu?' · <a href="'+esc(tu)+'" target="_blank" rel="noopener">'+(en?"Track shipment":"Rastrear envío")+' ↗</a>':'')+'</div></div>';}).join("")+'</section>';
+}
 function reqCard(q){
   q=q||{};const items=q.items||{};const ids=Object.keys(items);
-  const head='<div class="rqh"><span>'+esc(fmtDate((q.receivedAt||"").slice(0,10)))+(q.receivedAt?' · '+esc(String(q.receivedAt).slice(11,16)):'')+'</span>'+(q.who?'<span>De: <b>'+esc(q.who)+'</b></span>':'')+'<span class="muted">'+(q.via==="link"?"Desde su link":"Registrada por ti")+'</span></div>';
+  const head='<div class="rqh"><span>'+esc(fmtDate((q.receivedAt||"").slice(0,10)))+(q.receivedAt?' · '+esc(new Date(q.receivedAt).toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"})):'')+'</span>'+(q.who?'<span>De: <b>'+esc(q.who)+'</b></span>':'')+'<span class="muted">'+(q.via==="link"?"Desde su link":"Registrada por ti")+'</span></div>';
   if(!ids.length)return '<div class="rqc">'+head+'<pre class="rqraw">'+esc(q.raw||"")+'</pre></div>';
   const rows=ids.map(id=>{const i=items[id]||{};const o=S.offers.find(x=>x.id===id);const name=o?'<b>'+esc(o.code||"")+'</b> '+esc(o.farm||""):'<b>Lote borrado</b>';
     const what=i.mode==="muestra"?'<span class="pill p-gray">Muestra 100 g</span>':'<span class="pill p-ok">Compra</span> '+esc(packsTxt(itemPacks(i,o),"es")||"—");
@@ -763,6 +776,7 @@ function vPropuesta(){
   '</div></section>'+
   '<div class="wrap">'+
     ((p.title||p.message)?'<section style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;padding:20px 0 8px;border-bottom:1px solid var(--line)" class="phead"><h2 class="serif" style="font-size:30px;line-height:1.1">'+esc(p.title||"")+'</h2><p style="margin:0;font-size:16px;line-height:1.65;white-space:pre-line;color:var(--ink2)">'+esc(p.message||"")+'</p></section>':'')+
+    sampleTrack(p,lang)+
     '<div class="secthead"><div><h2>'+esc(t.sel)+'</h2><p class="muted" style="margin:6px 0 0">'+esc(p.phase==="compra"?tx.howBuy:tx.how)+'</p></div><span class="eyebrow">'+lots.length+' '+esc(t.lots)+'</span></div>'+
     (lots.length?carousel("carP",lots.map(x=>propLotCard(p,x.o,x.ov,lang,admin)).join("")):'<div class="empty">—</div>')+
     '<section class="card noprint" id="reqBox" style="margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px" aria-label="'+esc(tx.your)+'"><div class="phead2"><h2>'+esc(tx.your)+'</h2>'+
@@ -929,8 +943,8 @@ function openForm(title,fields,data,submit,extra){
   dlg.showModal();
 }
 let pendingConfirm=null;
-function askConfirm(text,fn){
-  dform.innerHTML='<div class="mh"><h2>Confirmar</h2></div><div class="mb"><p class="full" style="margin:0;font-size:15px">'+esc(text)+'</p></div><div class="mf"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn" data-yes>Borrar</button></span></div>';
+function askConfirm(text,fn,yes){
+  dform.innerHTML='<div class="mh"><h2>Confirmar</h2></div><div class="mb"><p class="full" style="margin:0;font-size:15px">'+esc(text)+'</p></div><div class="mf"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn" data-yes>'+esc(yes||"Borrar")+'</button></span></div>';
   onSubmit=null;pendingConfirm=fn;dlg.showModal();
 }
 dform.addEventListener("click",e=>{
@@ -985,10 +999,45 @@ const sampleFields=()=>[
   {name:"clientScore",label:"Puntaje del cliente",type:"number",step:"0.25"},{name:"orderBags",label:"Sacos comprados",type:"number"},
   {name:"feedback",label:"Comentarios del cliente",type:"textarea",full:true}
 ];
+function trackUrl(courier,num){num=String(num||"").trim();if(!num)return "";const c=String(courier||"").toLowerCase();const n=encodeURIComponent(num);
+  if(c.includes("dhl"))return "https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id="+n;
+  if(c.includes("fedex"))return "https://www.fedex.com/fedextrack/?trknbr="+n;
+  if(c.includes("ups"))return "https://www.ups.com/track?tracknum="+n;
+  if(c.includes("servientrega"))return "https://www.servientrega.com/wps/portal/rastreo-envio?guia="+n;
+  return "";}
+function sampleMail(s,kind){
+  const c=S.clients.find(x=>x.id===s.clientId)||{};const p=s.propId?S.proposals.find(x=>x.id===s.propId):null;
+  const en=(p?p.lang:(c.lang||"en"))!=="es";const st=setts();const who=(c.contact||"").split(" ")[0]||(en?"there":"");
+  const lots=(s.lots||[]).map(id=>{const o=S.offers.find(x=>x.id===id);return o?"• "+(o.code||"")+" "+(o.farm||"")+(o.region?" ("+o.region+")":""):"";}).filter(Boolean);
+  const tu=trackUrl(s.courier,s.tracking);const link=p?propLink(p):"";
+  const sign=["",en?"Best regards,":"Saludos,",st.brand,st.tagline].concat(st.whatsapp?[st.whatsapp]:[]);
+  let subj,body;
+  if(kind==="enviada"){
+    subj=en?"Your green coffee samples are on the way"+(p&&p.ref?" · "+p.ref:""):"Tus muestras de café verde van en camino"+(p&&p.ref?" · "+p.ref:"");
+    body=[(en?"Hi ":"Hola ")+who+",","",en?"Good news: your "+(s.weight||100)+" g samples have been shipped.":"Buenas noticias: tus muestras de "+(s.weight||100)+" g ya fueron enviadas.",""].concat(lots,[""],
+      s.courier?[(en?"Courier: ":"Transportadora: ")+s.courier]:[],s.tracking?[(en?"Tracking number: ":"Número de guía: ")+s.tracking]:[],tu?[(en?"Track it here: ":"Rastréala aquí: ")+tu]:[],
+      link?["",(en?"You can follow the status on your personal page: ":"Puedes ver el estado en tu página: ")+link]:[],sign);
+  }else{
+    subj=en?"Your samples have arrived"+(p&&p.ref?" · "+p.ref:""):"Tus muestras ya llegaron"+(p&&p.ref?" · "+p.ref:"");
+    body=[(en?"Hi ":"Hola ")+who+",","",en?"Our records show that your samples have been delivered:":"Según nuestro registro, tus muestras ya fueron entregadas:",""].concat(lots,["",
+      en?"Once you have cupped them, let me know which lots you liked and I will enable pricing and purchase on your page"+(link?":":".") :"Cuando las catés, cuéntame qué lotes te gustaron y te habilito precios y compra en tu página"+(link?":":".")],link?[link]:[],
+      ["",en?"Happy to answer any question about the farms, processes or availability.":"Con gusto te respondo cualquier pregunta sobre las fincas, procesos o disponibilidad."],sign);
+  }
+  return {to:c.email||"",subj,body:body.join("\n")};
+}
+function offerMail(s,status){
+  if(status!=="enviada"&&status!=="recibida")return;
+  const c=S.clients.find(x=>x.id===s.clientId)||{};
+  if(!c.email){showNote("Estado guardado. Para avisarle por correo, agrega el email del cliente en Clientes (CRM).");return;}
+  const m=sampleMail(s,status);
+  askConfirm((status==="enviada"?"Muestra marcada como enviada. ":"Muestra marcada como recibida. ")+"¿Abrir el correo para avisarle a "+(c.contact||c.company||"")+" ("+c.email+")? Se abre listo en tu correo, solo le das enviar.",
+    ()=>{location.href="mailto:"+encodeURIComponent(m.to)+"?subject="+encodeURIComponent(m.subj)+"&body="+encodeURIComponent(m.body);},"Abrir correo");
+}
 function saveSample(d){
   const prev=d.id?S.samples.find(x=>x.id===d.id):null;
   save("samples",d);
   syncClientStage(d.clientId,d.status,prev&&prev.status);
+  if(!prev||prev.status!==d.status)setTimeout(()=>offerMail(Object.assign({},prev||{},d),d.status),600);
 }
 function syncClientStage(cid,status,prevStatus){
   const c=S.clients.find(x=>x.id===cid);if(!c||status===prevStatus)return;
@@ -1039,7 +1088,7 @@ document.addEventListener("click",e=>{
   else if(act==="copyReq"){const p=S.proposals.find(x=>x.id===id);if(p){const tx=TX[p.lang==="en"?"en":"es"];copy(reqText(p,getDraft(p.id)),tx.copied);}}
   else if(act==="regReq"){const p=S.proposals.find(x=>x.id===id);if(p)openRegReq(p);}
   else if(act==="prices"){const p=S.proposals.find(x=>x.id===id);if(p)openPrices(p);}
-  else if(act==="reqToSample"){const p=S.proposals.find(x=>x.id===id);if(p&&p.request){const lots=Object.entries(p.request.items).filter(([,i])=>i.mode==="muestra").map(([k])=>k);saveSample({clientId:p.clientId,status:"preparando",lots,sentDate:today(),weight:"100",feedback:"Desde propuesta "+(p.ref||"")});showNote("Envío de muestras creado en Muestras (estado: Preparando).");}}
+  else if(act==="reqToSample"){const p=S.proposals.find(x=>x.id===id);if(p&&p.request){const lots=Object.entries(p.request.items).filter(([,i])=>i.mode==="muestra").map(([k])=>k);saveSample({propId:p.id,clientId:p.clientId,status:"preparando",lots,sentDate:today(),weight:"100",feedback:"Desde propuesta "+(p.ref||"")});showNote("Envío de muestras creado en Muestras (estado: Preparando).");}}
   else if(act==="newProspect")openForm("Nuevo prospecto",prospectFields(),{status:"nuevo",verified:"si",type:"Tostador"},{save:d=>save("prospects",d)});
   else if(act==="pEdit"){const p=S.prospects.find(x=>x.id===id);if(p)openForm("Editar prospecto",prospectFields(),p,{save:d=>save("prospects",d),del:id=>remove("prospects",id)});}
   else if(act==="pMail"){ui.pMail=!ui.pMail;render();}
@@ -1055,8 +1104,9 @@ document.addEventListener("click",e=>{
   else if(act==="openClient")openClient(id);
   else if(act==="stageChip"){ui.crmStage=ui.crmStage===a.dataset.stage?"todas":a.dataset.stage;render();}
   else if(act==="newSample"){if(!S.clients.length){showNote("Primero crea un cliente en el CRM para poder registrarle una muestra.");return;}openForm("Registrar envío de muestra",sampleFields(),{status:"enviada"},{save:saveSample});}
+  else if(act==="mailSample"){const s=S.samples.find(x=>x.id===id);if(s)offerMail(s,s.status);}
   else if(act==="editSample"){const s=S.samples.find(x=>x.id===id);if(s)openForm("Editar envío",sampleFields(),s,{save:saveSample,del:id=>remove("samples",id)});}
-  else if(act==="moveS"){const s=S.samples.find(x=>x.id===id);if(!s)return;const i=SSTAT.findIndex(x=>x.k===(s.status||"preparando"));const n=SSTAT[Math.min(SSTAT.length-1,Math.max(0,i+parseInt(a.dataset.dir,10)))];if(n.k!==s.status)saveSample(Object.assign(clean(s),{id:s.id,status:n.k}));}
+  else if(act==="moveS"){const s=S.samples.find(x=>x.id===id);if(!s)return;const i=SSTAT.findIndex(x=>x.k===(s.status||"preparando"));const n=SSTAT[Math.min(SSTAT.length-1,Math.max(0,i+parseInt(a.dataset.dir,10)))];if(n.k===s.status)return;if(n.k==="enviada"&&!s.tracking){openForm("Marcar como enviada · agrega transportadora y guía",sampleFields(),Object.assign({},s,{status:"enviada",sentDate:today()}),{save:saveSample});return;}saveSample(Object.assign(clean(s),{id:s.id,status:n.k}));}
   else if(act==="settings"){const s=setts();openForm("Ajustes de la marca",[
     {name:"brand",label:"Nombre de la marca"},{name:"tagline",label:"Línea superior",ph:"Key Account Manager · Green coffee · Colombia"},
     {name:"heroWord",label:"Palabra grande de la vitrina"},{name:"season",label:"Temporada / cosecha"},

@@ -102,6 +102,9 @@ module.exports = async function handler(req, res) {
       var safe = { id: pid, clientName: p.clientName, clientCountry: p.clientCountry, contactName: p.contactName, lang: p.lang, accent: p.accent, incoterm: p.incoterm,
         validUntil: p.validUntil, title: p.title, message: p.message, heroWord: p.heroWord, ref: p.ref, createdAt: p.createdAt, phase: p.phase || 'muestras',
         showPrices: p.phase === 'compra' ? 'si' : 'no', priceLots: allowed, lotPrices: lp };
+      var srows = await getRows('samples');
+      safe.samples = srows.map(function (r) { return r.data || {}; }).filter(function (d) { return d.propId === pid; })
+        .map(function (d) { return { status: d.status || 'preparando', courier: d.courier || '', tracking: d.tracking || '', sentDate: d.sentDate || '', weight: d.weight || '', lots: (d.lots || []).filter(function (l) { return ids.indexOf(l) >= 0; }) }; });
       var st2 = await getOne('settings', 'main');
       return send(res, 200, { ok: true, proposal: safe, offers: offs, settings: publicSettings(st2) });
     }
