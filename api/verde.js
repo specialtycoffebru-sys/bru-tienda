@@ -2,7 +2,8 @@
 // Variables de entorno (Vercel → Settings → Environment Variables):
 //   SUPABASE_SERVICE_ROLE_KEY  service_role de Supabase (secreta). La tabla bru_verde no tiene políticas públicas:
 //                              solo este servidor la lee, así los precios y el CRM nunca llegan al navegador del cliente.
-//   VERDE_TOKEN                clave del panel de café verde (si no existe se usa PROSPECTOS_TOKEN)
+//   VERDE_USER                 usuario del panel (no distingue mayúsculas)
+//   VERDE_TOKEN                contraseña del panel (si no existe se usa PROSPECTOS_TOKEN)
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  (opcional) aviso cuando un cliente envía una solicitud desde su link
 'use strict';
 
@@ -58,8 +59,11 @@ function stripOffer(o, showPrice) {
 
 function tokenOk(req) {
   var t = process.env.VERDE_TOKEN || process.env.PROSPECTOS_TOKEN || '';
+  var u = process.env.VERDE_USER || '';
   var got = String(req.headers['x-verde-token'] || '');
-  return !!t && got === t;
+  var gotU = String(req.headers['x-verde-user'] || '');
+  if (!t || got !== t) return false;
+  return !u || gotU.toLowerCase() === u.toLowerCase();
 }
 
 function telegram(text) {

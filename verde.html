@@ -296,6 +296,7 @@ body.dash .pagehead h1{font-size:34px}
   </nav>
   <div class="sfoot">
     <button class="btn ghost sm" data-view-go="vitrina">Ver vitrina pública ↗</button>
+    <button class="btn ghost sm" data-action="logout">Cerrar sesión</button>
     <button class="btn ghost sm" data-action="settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
   </div>
 </aside>
@@ -381,10 +382,11 @@ function showNote(t){const n=document.getElementById("note");if(!t){n.hidden=tru
 
 
 const API_MODE=true;
-const LS_TOK="bru_verde_token";
+const LS_TOK="bru_verde_token",LS_USR="bru_verde_user";
 function tok(){try{return localStorage.getItem(LS_TOK)||"";}catch(e){return "";}}
+function usr(){try{return localStorage.getItem(LS_USR)||"";}catch(e){return "";}}
 function api(action,body,method){
-  const opt={method:method||(body?"POST":"GET"),headers:{"Content-Type":"application/json","x-verde-token":tok()}};
+  const opt={method:method||(body?"POST":"GET"),headers:{"Content-Type":"application/json","x-verde-token":tok(),"x-verde-user":usr()}};
   if(body)opt.body=JSON.stringify(body);
   return fetch("/api/verde?action="+encodeURIComponent(action)+(body&&body._q?body._q:""),opt).then(r=>r.json().catch(()=>({ok:false})).then(j=>{j._status=r.status;return j;}));
 }
@@ -426,14 +428,14 @@ async function connect(){
   needLogin=true;render();
 }
 function vLogin(){
-  return '<div class="wrap" style="max-width:420px;padding-top:12vh"><div class="card"><h2>Panel de café verde</h2><p class="muted" style="margin:0 0 14px">Escribe la clave del panel (VERDE_TOKEN en Vercel; si no la creaste, usa la de Prospectos).</p>'+
-    '<form id="loginF" style="display:flex;flex-direction:column;gap:10px"><label class="sr" for="gateIn">Clave</label><input id="gateIn" type="password" class="search" autocomplete="current-password" placeholder="Clave"><button class="btn" type="submit">Entrar</button><span id="gateMsg" class="muted"></span></form></div></div>';
+  return '<div class="wrap" style="max-width:420px;padding-top:12vh"><div class="card"><h2>Panel de café verde</h2><p class="muted" style="margin:0 0 14px">Entra con tu usuario y contraseña.</p>'+
+    '<form id="loginF" style="display:flex;flex-direction:column;gap:10px"><label class="sr" for="gateUser">Usuario</label><input id="gateUser" class="search" autocomplete="username" placeholder="Usuario"><label class="sr" for="gateIn">Contraseña</label><input id="gateIn" type="password" class="search" autocomplete="current-password" placeholder="Contraseña"><button class="btn" type="submit">Entrar</button><span id="gateMsg" class="muted"></span></form></div></div>';
 }
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="loginF")return;e.preventDefault();
-  try{localStorage.setItem(LS_TOK,document.getElementById("gateIn").value.trim());}catch(_){}
+  try{localStorage.setItem(LS_USR,document.getElementById("gateUser").value.trim());localStorage.setItem(LS_TOK,document.getElementById("gateIn").value);}catch(_){}
   const ok=await loadAll();
-  if(ok){needLogin=false;if(!VIEWS.includes(view))view="resumen";render();}else{document.getElementById("gateMsg").textContent="Clave incorrecta o servidor sin configurar.";}
+  if(ok){needLogin=false;if(!VIEWS.includes(view))view="resumen";render();}else{document.getElementById("gateMsg").textContent="Usuario o contraseña incorrectos.";}
 });
 
 /* ---------- state ---------- */
@@ -987,6 +989,7 @@ document.addEventListener("click",e=>{
     a.disabled=true;fetch("/api/verde?action=request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:p.id,items:d.items,who:d.who,notes:d.notes,text:reqText(p,d)})}).then(r=>r.json()).then(j=>{
       if(j.ok){d.sent=true;d.items={};render();const b=document.getElementById("reqBox");if(b)b.scrollIntoView({block:"center"});if(isAdmin)loadAll().then(render);}
       else{a.disabled=false;showNote(lang==="en"?"We could not send your request. Please try WhatsApp or email.":"No se pudo enviar. Intenta por WhatsApp o email.");}}).catch(()=>{a.disabled=false;});}
+  else if(act==="logout"){try{localStorage.removeItem(LS_TOK);localStorage.removeItem(LS_USR);}catch(_){}location.hash="";location.reload();}
   else if(act==="lang"){ui.clientLang=a.dataset.l;render();}
   else if(act==="pedir"){const b=document.getElementById("reqBox");if(b){b.scrollIntoView({behavior:"smooth",block:"center"});const f=document.getElementById("rqWho");if(f)setTimeout(()=>f.focus(),400);}}
   else if(act==="clLot"){ui.cl=ui.cl||{};ui.cl.lots=ui.cl.lots||{};if(ui.cl.lots[id])delete ui.cl.lots[id];else ui.cl.lots[id]=true;render();}
