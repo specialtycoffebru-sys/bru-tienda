@@ -235,6 +235,15 @@ dialog{border-radius:22px;overflow:hidden}
 .packs{display:flex;flex-wrap:wrap;gap:5px}
 .packs span{font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
 .packs.pick{margin-top:6px}
+details.rqd{margin-top:10px}details.rqd>summary,details>summary{cursor:pointer;font-size:13px}
+.rqc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
+.rqh{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-bottom:6px}
+.rqsum{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px}
+.rqt{width:100%;border-collapse:collapse;font-size:14px}.rqt th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rqt td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.rqt tr:last-child td{border-bottom:0}
+.rqnote{font-style:italic;color:var(--ink2);font-size:13px;margin-top:4px}
+.rqgen{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.rqgen p{margin:4px 0 0;font-size:14px;white-space:pre-line}
+.rqraw{white-space:pre-wrap;font-size:12px;margin:0}
 .pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
 .pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
 .pqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
@@ -677,6 +686,16 @@ function itemPacks(it,o){
   return [];}
 function packKg(k){const m=String(packLabel(k,"es")).match(/([0-9]+(?:[.,][0-9]+)?)\s*kg/i);return m?parseFloat(m[1].replace(",",".")):0;}
 function packsTxt(list,lang){const t=list.map(([k,n])=>n+" × "+packLabel(k,lang)).join(", ");const kg=list.reduce((a,[k,n])=>a+packKg(k)*n,0);return t+(kg?" (≈ "+kg+" kg)":"");}
+function reqCard(q){
+  q=q||{};const items=q.items||{};const ids=Object.keys(items);
+  const head='<div class="rqh"><span>'+esc(fmtDate((q.receivedAt||"").slice(0,10)))+(q.receivedAt?' · '+esc(String(q.receivedAt).slice(11,16)):'')+'</span>'+(q.who?'<span>De: <b>'+esc(q.who)+'</b></span>':'')+'<span class="muted">'+(q.via==="link"?"Desde su link":"Registrada por ti")+'</span></div>';
+  if(!ids.length)return '<div class="rqc">'+head+'<pre class="rqraw">'+esc(q.raw||"")+'</pre></div>';
+  const rows=ids.map(id=>{const i=items[id]||{};const o=S.offers.find(x=>x.id===id);const name=o?'<b>'+esc(o.code||"")+'</b> '+esc(o.farm||""):'<b>Lote borrado</b>';
+    const what=i.mode==="muestra"?'<span class="pill p-gray">Muestra 100 g</span>':'<span class="pill p-ok">Compra</span> '+esc(packsTxt(itemPacks(i,o),"es")||"—");
+    return '<tr><td>'+name+(o&&o.process?'<div class="muted">'+esc([o.region,o.process].filter(Boolean).join(" · "))+'</div>':'')+'</td><td>'+what+(i.note?'<div class="rqnote">“'+esc(i.note)+'”</div>':'')+'</td></tr>';}).join("");
+  const nS=ids.filter(id=>items[id].mode==="muestra").length,nB=ids.length-nS;
+  return '<div class="rqc">'+head+'<div class="rqsum">'+nS+' muestra'+(nS===1?'':'s')+' · '+nB+' lote'+(nB===1?'':'s')+' para comprar</div><table class="rqt"><thead><tr><th>Lote</th><th>Pidió</th></tr></thead><tbody>'+rows+'</tbody></table>'+(q.notes?'<div class="rqgen"><span class="eyebrow">Notas del cliente</span><p>'+esc(q.notes)+'</p></div>':'')+'</div>';
+}
 function priceShown(p,lotId){return p.showPrices==="si"&&!!(p.priceLots||{})[lotId];}
 function reqText(p,d){
   const lang=p.lang==="en"?"en":"es",tx=TX[lang];
@@ -728,8 +747,8 @@ function vPropuesta(){
   return (admin?'<div class="wrap noprint" style="padding-bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><button class="btn ghost sm" data-view-go="propuestas">← Links de clientes</button><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-action="copyLink" data-id="'+esc(p.id)+'">Copiar enlace</button><button class="btn ghost sm" data-action="regReq" data-id="'+esc(p.id)+'">Registrar solicitud del cliente</button><button class="btn sm" data-action="prices" data-id="'+esc(p.id)+'">'+(p.phase==="compra"?"Editar compra y precios":"Habilitar compra")+'</button><button class="iconbtn" data-action="editProp" data-id="'+esc(p.id)+'" aria-label="Editar propuesta">'+ICON.edit+'</button></span></div>'+
     '<div class="wrap noprint" style="padding-top:14px;padding-bottom:0"><div class="card"><h2>Panel privado: lo que el cliente no ve</h2>'+
       '<p class="muted" style="margin:0 0 10px">Etapa: <b>'+(p.phase==="compra"?"Compra habilitada en "+Object.keys(p.priceLots||{}).length+" lote(s), con precio":"Solo muestras (sin precios)")+'</b>. Las selecciones que hagas abajo son solo de prueba y no se guardan.</p>'+
-      (reqSummary?'<div class="eyebrow" style="margin:8px 0">Solicitud recibida '+fmtDate((r.receivedAt||"").slice(0,10))+'</div><div class="feed">'+reqSummary+'</div>'+(r.notes?'<p style="margin:8px 0 0;font-size:13px">“'+esc(r.notes)+'”</p>':'')+(r.raw?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Ver mensaje completo del cliente (con sus notas por lote)</summary><pre style="white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:12px;padding:10px;margin:8px 0 0">'+esc(r.raw)+'</pre></details>':'')+
-        ((p.requests||[]).length?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Solicitudes anteriores ('+p.requests.length+')</summary>'+p.requests.map(q=>'<div style="margin-top:8px;font-size:12px"><b>'+fmtDate((q.receivedAt||"").slice(0,10))+'</b><pre style="white-space:pre-wrap;margin:4px 0 0;font-size:12px">'+esc(q.raw||"")+'</pre></div>').join("")+'</details>':'')+(Object.values(r.items).some(i=>i.mode==="muestra")?'<div style="margin-top:12px"><button class="btn sm ghost" data-action="reqToSample" data-id="'+esc(p.id)+'">Crear envío de muestras en Muestras</button></div>':''):'<p class="muted" style="margin:0">Aún no registras la solicitud del cliente. Cuando te llegue su mensaje, usa “Registrar solicitud del cliente” y pega el texto.</p>')+
+      (reqSummary?'<div class="eyebrow" style="margin:8px 0">Solicitud recibida '+fmtDate((r.receivedAt||"").slice(0,10))+'</div><div class="feed">'+reqSummary+'</div>'+(r.notes?'<p style="margin:8px 0 0;font-size:13px">“'+esc(r.notes)+'”</p>':'')+'<details class="rqd"><summary>Ver detalle de la solicitud</summary>'+reqCard(r)+'</details>'+
+        ((p.requests||[]).length?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Solicitudes anteriores ('+p.requests.length+')</summary>'+p.requests.map(q=>reqCard(q)).join("")+'</details>':'')+(Object.values(r.items).some(i=>i.mode==="muestra")?'<div style="margin-top:12px"><button class="btn sm ghost" data-action="reqToSample" data-id="'+esc(p.id)+'">Crear envío de muestras en Muestras</button></div>':''):'<p class="muted" style="margin:0">Aún no registras la solicitud del cliente. Cuando te llegue su mensaje, usa “Registrar solicitud del cliente” y pega el texto.</p>')+
     '</div></div>':'')+
   '<section class="prop-hero" style="background:'+esc(acc)+';color:#fff;padding:48px 32px 40px"><div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:end" class="phead">'+
     '<div><div class="eyebrow" style="color:rgba(255,255,255,.8)">'+esc(t.prep)+'</div>'+
