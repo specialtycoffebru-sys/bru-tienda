@@ -455,10 +455,10 @@ function render(){
   const st=setts();
   document.getElementById("brand").textContent=st.brand;document.getElementById("sbrand").textContent=st.brand;
   const store=view==="vitrina"||view==="propuesta";document.body.classList.toggle("store",store);if(!store)curLang="es";document.body.classList.toggle("dash",!store);
-  {const cl=view==="propuesta"?((S.proposals.find(x=>x.id===propId)||{}).lang):st.lang;const L=ui.clientLang||cl||"es";document.querySelectorAll(".langsw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===L)));document.documentElement.lang=store?L:"es";}
+  {const cl=view==="propuesta"?((S.proposals.find(x=>x.id===propId)||{}).lang):st.lang;const L=ui.clientLang||cl||"es";document.querySelectorAll(".langsw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===L)));document.documentElement.lang=store?L:"es";ui._L=L;}
   document.getElementById("backPanel").hidden=!(store&&isAdmin);
   document.getElementById("tbLeft").textContent=st.tagline;
-  document.getElementById("tbRight").textContent=[st.email,st.whatsapp].filter(Boolean).join(" · ")||(store&&curLang==="en"?"FOB · Samples · Traceability":"FOB · Muestras · Trazabilidad");
+  document.getElementById("tbRight").textContent=[st.email,st.whatsapp].filter(Boolean).join(" · ")||(store&&ui._L==="en"?"FOB · Samples · Traceability":"FOB · Muestras · Trazabilidad");
   document.querySelectorAll(".nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===view?"page":"false"));
   const app=document.getElementById("app");
   setTimeout(()=>{if(ui.focusCreate&&view==="propuestas"){ui.focusCreate=false;const b=document.getElementById("createBox");if(b){b.scrollIntoView({block:"start"});const f=b.querySelector("select,button");if(f)f.focus();}}},0);
