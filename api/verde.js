@@ -119,6 +119,12 @@ module.exports = async function handler(req, res) {
         if (ok.indexOf(lid) < 0 || !it.mode) return;
         if (it.mode === 'compra' && !canBuy[lid]) return;
         items[lid] = { mode: it.mode === 'compra' ? 'compra' : 'muestra', bags: String(it.bags || '').slice(0, 10), pack: String(it.pack || '').slice(0, 40), note: String(it.note || '').slice(0, 400) };
+        if (it.qty && typeof it.qty === 'object') {
+          var qq = {};
+          Object.keys(it.qty).slice(0, 12).forEach(function (k) { var n = parseInt(it.qty[k], 10); if (n > 0 && n < 100000) qq[String(k).replace(/[^a-z0-9_-]/gi, '').slice(0, 30)] = String(n); });
+          if (Object.keys(qq).length) items[lid].qty = qq;
+        }
+        if (items[lid].mode === 'compra' && !items[lid].qty && !(parseInt(items[lid].bags, 10) > 0)) delete items[lid];
       });
       if (!Object.keys(items).length) return send(res, 400, { ok: false, error: 'empty' });
       if (prop.request && prop.request.receivedAt) { prop.requests = [prop.request].concat(Array.isArray(prop.requests) ? prop.requests : []).slice(0, 20); }

@@ -235,6 +235,11 @@ dialog{border-radius:22px;overflow:hidden}
 .packs{display:flex;flex-wrap:wrap;gap:5px}
 .packs span{font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
 .packs.pick{margin-top:6px}
+.pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
+.pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
+.pqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
+.pqrow small{color:var(--ink2);font-size:11px;margin-left:4px}
+.pqin{width:70px;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:16px;text-align:center;background:var(--paper)}
 .pk{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;min-height:32px}
 .pk[aria-checked="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .mini{border:0;border-bottom:1px solid var(--line);background:transparent;padding:8px 2px;font-size:16px;width:100%;margin-top:4px}
@@ -647,8 +652,8 @@ function vPropuestas(){
   '</div>';
 }
 const PACKS=[{k:"kg12",es:"12 kg",en:"12 kg"},{k:"kg24",es:"24 kg",en:"24 kg"},{k:"kg35",es:"35 kg",en:"35 kg"},{k:"kg70",es:"70 kg",en:"70 kg"},{k:"otro",es:"Otro",en:"Other"}];
-const TX={es:{how:"Elige los lotes de los que quieres muestra (100 g) y envíanos tu solicitud.",howBuy:"Ya puedes comprar los lotes habilitados: elige presentación y número de sacos.",smp:"Muestra 100 g",buy:"Comprar",none:"Sin selección",bags:"Sacos",pack:"Empaque",pres:"Presentaciones",choosePack:"Elige la presentación",more:"Solicitar más cantidad de muestra",send:"Enviar solicitud",sentOk:"¡Solicitud enviada! Te responderemos pronto.",sel:"seleccionados",orderS:"Pedir muestras",orderB:"Pedir",moreSubj:"Solicitud de más muestra",moreBody:"Hola, me gustaría recibir más cantidad de muestra de este lote. Cantidad (g): ",lotNote:"Tu nota para este lote",lotNotePh:"Ej.: perfil que buscas, fecha de embarque…",onreq:"Precio a solicitud",your:"Tu solicitud",nS:"muestras",nS1:"muestra",nB:"lotes para comprar",nB1:"lote para comprar",who:"Tu nombre",notes:"Notas (dirección de envío de muestras, fechas…)",wa:"Enviar por WhatsApp",mail:"Enviar por email",cp:"Copiar solicitud",empty:"Aún no has elegido ningún lote.",copied:"Solicitud copiada. Pégala en tu correo o WhatsApp.",mailTo:"Correo",reqTitle:"Solicitud de",prices:"Precios disponibles para los lotes marcados."},
-            en:{how:"Choose the lots you want a 100 g sample of, then send us your request.",howBuy:"You can now buy the enabled lots: choose packaging and number of bags.",smp:"Sample 100 g",buy:"Buy",none:"No selection",bags:"Bags",pack:"Packaging",pres:"Packaging options",choosePack:"Choose your packaging",more:"Request a larger sample",send:"Send request",sentOk:"Request sent! We will get back to you soon.",sel:"selected",orderS:"Request samples",orderB:"Place order",moreSubj:"Larger sample request",moreBody:"Hi, I would like to receive a larger sample of this lot. Amount (g): ",lotNote:"Your note for this lot",lotNotePh:"E.g. profile you need, shipping date…",onreq:"Price on request",your:"Your request",nS:"samples",nS1:"sample",nB:"lots to buy",nB1:"lot to buy",who:"Your name",notes:"Notes (sample shipping address, dates…)",wa:"Send via WhatsApp",mail:"Send via email",cp:"Copy request",empty:"You haven't chosen any lot yet.",copied:"Request copied. Paste it into your email or WhatsApp.",mailTo:"Email",reqTitle:"Request from",prices:"Prices shown for the marked lots."}};
+const TX={es:{how:"Elige los lotes de los que quieres muestra (100 g) y envíanos tu solicitud.",howBuy:"Ya puedes comprar los lotes habilitados: elige presentación y número de sacos.",smp:"Muestra 100 g",buy:"Comprar",none:"Sin selección",bags:"Sacos",pack:"Empaque",pres:"Presentaciones",choosePack:"Elige la presentación",more:"Solicitar más cantidad de muestra",send:"Enviar solicitud",sentOk:"¡Solicitud enviada! Te responderemos pronto.",sel:"seleccionados",orderS:"Pedir muestras",orderB:"Pedir",moreSubj:"Solicitud de más muestra",moreBody:"Hola, me gustaría recibir más cantidad de muestra de este lote. Cantidad (g): ",lotNote:"Tu nota para este lote",lotNotePh:"Ej.: perfil que buscas, fecha de embarque…",onreq:"Precio a solicitud",your:"Tu solicitud",nS:"muestras",nS1:"muestra",packHow:"¿Cuántos de cada empaque?",avail:"disp.",units:"cantidad",nB:"lotes para comprar",nB1:"lote para comprar",who:"Tu nombre",notes:"Notas (dirección de envío de muestras, fechas…)",wa:"Enviar por WhatsApp",mail:"Enviar por email",cp:"Copiar solicitud",empty:"Aún no has elegido ningún lote.",copied:"Solicitud copiada. Pégala en tu correo o WhatsApp.",mailTo:"Correo",reqTitle:"Solicitud de",prices:"Precios disponibles para los lotes marcados."},
+            en:{how:"Choose the lots you want a 100 g sample of, then send us your request.",howBuy:"You can now buy the enabled lots: choose packaging and number of bags.",smp:"Sample 100 g",buy:"Buy",none:"No selection",bags:"Bags",pack:"Packaging",pres:"Packaging options",choosePack:"Choose your packaging",more:"Request a larger sample",send:"Send request",sentOk:"Request sent! We will get back to you soon.",sel:"selected",orderS:"Request samples",orderB:"Place order",moreSubj:"Larger sample request",moreBody:"Hi, I would like to receive a larger sample of this lot. Amount (g): ",lotNote:"Your note for this lot",lotNotePh:"E.g. profile you need, shipping date…",onreq:"Price on request",your:"Your request",nS:"samples",nS1:"sample",packHow:"How many of each packaging?",avail:"avail.",units:"quantity",nB:"lots to buy",nB1:"lot to buy",who:"Your name",notes:"Notes (sample shipping address, dates…)",wa:"Send via WhatsApp",mail:"Send via email",cp:"Copy request",empty:"You haven't chosen any lot yet.",copied:"Request copied. Paste it into your email or WhatsApp.",mailTo:"Email",reqTitle:"Request from",prices:"Prices shown for the marked lots."}};
 const draft={};
 function getDraft(pid){if(!draft[pid])draft[pid]={items:{},who:"",notes:""};return draft[pid];}
 const DEF_PACKS_TXT=PACKS.filter(p=>p.k!=="otro").map(p=>p.es+" | "+p.en).join("\n");
@@ -666,6 +671,12 @@ function lotPacks(o){const all=getPacks();
   const sel=Array.isArray(o.packs)?o.packs:[];const f=all.filter(k=>sel.includes(k.k));return f.length?f:all;}
 function packTxt(o,k,en){const q=packQty(o,k.k);return (en?k.en:k.es)+(q!=null?" · "+q:"");}
 function packLabel(k,lang){const all=getPacks();const p=all.find(x=>x.k===k)||PACKS.find(x=>x.k===k)||all[0];return lang==="en"?p.en:p.es;}
+function itemPacks(it,o){
+  if(it&&it.qty&&typeof it.qty==="object"){return Object.keys(it.qty).map(k=>[k,parseInt(it.qty[k],10)||0]).filter(x=>x[1]>0);}
+  if(it&&it.bags&&parseInt(it.bags,10)>0)return [[it.pack||(o?lotPacks(o)[0].k:getPacks()[0].k),parseInt(it.bags,10)]];
+  return [];}
+function packKg(k){const m=String(packLabel(k,"es")).match(/([0-9]+(?:[.,][0-9]+)?)\s*kg/i);return m?parseFloat(m[1].replace(",",".")):0;}
+function packsTxt(list,lang){const t=list.map(([k,n])=>n+" × "+packLabel(k,lang)).join(", ");const kg=list.reduce((a,[k,n])=>a+packKg(k)*n,0);return t+(kg?" (≈ "+kg+" kg)":"");}
 function priceShown(p,lotId){return p.showPrices==="si"&&!!(p.priceLots||{})[lotId];}
 function reqText(p,d){
   const lang=p.lang==="en"?"en":"es",tx=TX[lang];
@@ -673,7 +684,7 @@ function reqText(p,d){
   const code=[];
   propLots(p).forEach(({o})=>{const it=d.items[o.id];if(!it||!it.mode)return;
     if(it.mode==="muestra"){L.push("• "+(o.code||"")+" "+(o.farm||"")+" — "+tx.smp);code.push((o.code||o.id)+":M");if(it.note)L.push("   ↳ "+it.note);}
-    else{L.push("• "+(o.code||"")+" "+(o.farm||"")+" — "+tx.buy+": "+(it.bags||"?")+" "+tx.bags.toLowerCase()+", "+packLabel(it.pack||lotPacks(o)[0].k,lang));code.push((o.code||o.id)+":C:"+(it.bags||"")+":"+(it.pack||lotPacks(o)[0].k));if(it.note)L.push("   ↳ "+it.note);}});
+    else{const pl=itemPacks(it,o);L.push("• "+(o.code||"")+" "+(o.farm||"")+" — "+tx.buy+": "+(pl.length?packsTxt(pl,lang):"?"));code.push((o.code||o.id)+":C:"+pl.map(([k,n])=>k+"="+n).join(","));if(it.note)L.push("   ↳ "+it.note);}});
   if(d.who)L.push("",tx.who+": "+d.who);
   if(d.notes)L.push(tx.notes.split(" (")[0]+": "+d.notes);
   L.push("","REQ|"+p.id+"|"+code.join("|"));
@@ -686,7 +697,7 @@ function propLotCard(p,o,ov,lang,admin){
   const canBuy=p.phase==="compra"&&!!(p.priceLots||{})[o.id];
   const reqd=p.request&&p.request.items&&p.request.items[o.id];
   return '<article class="lot"><div class="pic'+(img?' has':'')+'"'+(img?' style="background-image:url(&quot;'+esc(img)+'&quot;)"':'')+'>'+
-      (admin&&reqd?'<span class="tag">'+(reqd.mode==="muestra"?"Pidió muestra":"Quiere comprar "+esc(reqd.bags||"")+" sacos")+'</span>':badgeHtml(o,lang==="en"))+
+      (admin&&reqd?'<span class="tag">'+(reqd.mode==="muestra"?"Pidió muestra":"Quiere comprar "+esc(packsTxt(itemPacks(reqd,o),"es")))+'</span>':badgeHtml(o,lang==="en"))+
       '<div class="sc">'+(o.score?esc(o.score):"—")+'<small>SCA</small></div></div>'+
     '<div class="body"><div class="eyebrow">'+esc(o.code||"")+(o.region?' · '+esc(o.region):'')+'</div><h3>'+esc(o.farm||"")+'</h3>'+
       '<div class="meta">'+[o.producer,o.variety,procName(o.process,lang==="en"),o.altitude?o.altitude+" m":""].filter(Boolean).map(esc).join(" · ")+'</div>'+
@@ -696,10 +707,8 @@ function propLotCard(p,o,ov,lang,admin){
         '<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="muestra" aria-pressed="'+(it.mode==="muestra")+'">'+esc(tx.smp)+'</button>'+
         (canBuy?'<button class="chip" style="flex:1" data-action="selMode" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-mode="compra" aria-pressed="'+(it.mode==="compra")+'">'+esc(tx.buy)+'</button>':'')+
         (setts().email?'<a class="iconbtn" style="flex:none;width:40px;height:40px" title="'+esc(tx.more)+'" aria-label="'+esc(tx.more)+'" href="mailto:'+esc(encodeURIComponent(setts().email))+'?subject='+esc(encodeURIComponent(tx.moreSubj+" · "+(o.code||"")+" · "+(p.clientName||"")+" · "+(p.ref||"")))+'&amp;body='+esc(encodeURIComponent(tx.moreBody+"\n\n"+(o.code||"")+" "+(o.farm||"")))+'">'+ICON.mailplus+'</a>':'')+'</div>'+
-      (function(){const av=lotPacks(o);const cur=av.some(k=>k.k===it.pack)?it.pack:av[0].k;
-        if(!canBuy||it.mode!=="compra")return '';
-        return '<div class="packs pick" role="radiogroup" aria-label="'+esc(tx.pack)+'">'+av.map(k=>'<button class="pk" role="radio" aria-checked="'+(cur===k.k)+'" data-action="selPack" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" data-pack="'+esc(k.k)+'">'+esc(packTxt(o,k,lang==="en"))+'</button>').join("")+'</div>';})()+
-      (it.mode==="compra"&&canBuy?'<input aria-label="'+esc(tx.bags)+'" class="mini" type="number" min="1" placeholder="'+esc(tx.bags)+'" data-sel="bags" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" value="'+esc(it.bags||"")+'">':'')+
+      (function(){if(!canBuy||it.mode!=="compra")return '';const av=lotPacks(o);const q=it.qty||{};
+        return '<div class="pqlist" role="group" aria-label="'+esc(tx.pack)+'"><div class="pqhead">'+esc(tx.packHow)+'</div>'+av.map(k=>{const mx=packQty(o,k.k);return '<label class="pqrow"><span>'+esc(lang==="en"?k.en:k.es)+(mx!=null?' <small>'+esc(tx.avail)+' '+mx+'</small>':'')+'</span><input class="pqin" type="number" inputmode="numeric" min="0"'+(mx!=null?' max="'+mx+'"':'')+' placeholder="0" aria-label="'+esc((lang==="en"?k.en:k.es)+" · "+tx.units)+'" data-pq="'+esc(k.k)+'" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" value="'+esc(q[k.k]||"")+'"></label>';}).join("")+'</div>';})()+
       (it.mode?'<input aria-label="'+esc(tx.lotNote)+'" class="mini" placeholder="'+esc(tx.lotNote)+'" data-sel="note" data-pid="'+esc(p.id)+'" data-lot="'+esc(o.id)+'" value="'+esc(it.note||"")+'">':'')+
     '</div></article>';
 }
@@ -715,7 +724,7 @@ function vPropuesta(){
   const waHref=wa?"https://wa.me/"+wa+"?text="+encodeURIComponent(txt):"";
   const mailHref=st.email?"mailto:"+encodeURIComponent(st.email)+"?subject="+encodeURIComponent(tx.reqTitle+" "+(p.clientName||"")+" · "+(p.ref||""))+"&body="+encodeURIComponent(txt):"";
   const r=p.request;
-  const reqSummary=r&&r.items?Object.entries(r.items).map(([id,i])=>{const o=S.offers.find(x=>x.id===id);return '<div><span><b>'+esc(o?(o.code||o.farm):"Lote borrado")+'</b> · '+(i.mode==="muestra"?"Muestra":"Comprar "+esc(i.bags||"?")+" sacos, "+esc(packLabel(i.pack,"es")))+'</span>'+(priceShown(p,id)?'<span class="pill p-ok">precio visible</span>':'<span class="pill p-gray">precio oculto</span>')+'</div>';}).join(""):"";
+  const reqSummary=r&&r.items?Object.entries(r.items).map(([id,i])=>{const o=S.offers.find(x=>x.id===id);return '<div><span><b>'+esc(o?(o.code||o.farm):"Lote borrado")+'</b> · '+(i.mode==="muestra"?"Muestra":"Comprar "+esc(packsTxt(itemPacks(i,o),"es")||"?"))+'</span>'+(priceShown(p,id)?'<span class="pill p-ok">precio visible</span>':'<span class="pill p-gray">precio oculto</span>')+'</div>';}).join(""):"";
   return (admin?'<div class="wrap noprint" style="padding-bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><button class="btn ghost sm" data-view-go="propuestas">← Links de clientes</button><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-action="copyLink" data-id="'+esc(p.id)+'">Copiar enlace</button><button class="btn ghost sm" data-action="regReq" data-id="'+esc(p.id)+'">Registrar solicitud del cliente</button><button class="btn sm" data-action="prices" data-id="'+esc(p.id)+'">'+(p.phase==="compra"?"Editar compra y precios":"Habilitar compra")+'</button><button class="iconbtn" data-action="editProp" data-id="'+esc(p.id)+'" aria-label="Editar propuesta">'+ICON.edit+'</button></span></div>'+
     '<div class="wrap noprint" style="padding-top:14px;padding-bottom:0"><div class="card"><h2>Panel privado: lo que el cliente no ve</h2>'+
       '<p class="muted" style="margin:0 0 10px">Etapa: <b>'+(p.phase==="compra"?"Compra habilitada en "+Object.keys(p.priceLots||{}).length+" lote(s), con precio":"Solo muestras (sin precios)")+'</b>. Las selecciones que hagas abajo son solo de prueba y no se guardan.</p>'+
@@ -754,7 +763,9 @@ function parseReq(txt,p){
   const items={};
   m[2].split("|").filter(Boolean).forEach(tok=>{const [code,md,bags,pack]=tok.split(":");
     const lot=propLots(p).find(x=>(x.o.code||x.o.id)===code);if(!lot)return;
-    items[lot.o.id]=md==="M"?{mode:"muestra"}:{mode:"compra",bags:bags||"",pack:pack||lotPacks(lot.o)[0].k};});
+    if(md==="M"){items[lot.o.id]={mode:"muestra"};return;}
+    if(String(bags||"").indexOf("=")>=0){const qty={};bags.split(",").forEach(x=>{const [k,n]=x.split("=");if(k&&parseInt(n,10)>0)qty[k]=String(parseInt(n,10));});items[lot.o.id]={mode:"compra",qty};}
+    else items[lot.o.id]={mode:"compra",bags:bags||"",pack:pack||lotPacks(lot.o)[0].k};});
   return items;
 }
 function openRegReq(p){
@@ -1041,6 +1052,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const ds=e.target.dataset||{};
+  if(ds.pq){const d=getDraft(ds.pid);const it=d.items[ds.lot]=Object.assign(d.items[ds.lot]||{},{mode:"compra"});it.qty=Object.assign({},it.qty||{});it.qty[ds.pq]=e.target.value;delete it.bags;delete it.pack;refreshReqBox(ds.pid);return;}
   if(ds.sel){const d=getDraft(ds.pid);d.items[ds.lot]=Object.assign(d.items[ds.lot]||{},{[ds.sel]:e.target.value});if(ds.sel==="pack")render();else refreshReqBox(ds.pid);return;}
   if(ds.rq){getDraft(ds.pid)[ds.rq]=e.target.value;refreshReqBox(ds.pid);return;}
   if(ds.cl){ui.cl=ui.cl||{};ui.cl[ds.cl]=e.target.value;return;}
