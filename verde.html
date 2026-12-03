@@ -718,7 +718,7 @@ function shipPanel(p){
       '<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+next+((st==="enviada"||st==="recibida")?'<button class="btn sm ghost" data-action="mailSample" data-id="'+esc(s.id)+'">✉ Avisar al cliente</button>':'')+'<button class="iconbtn" data-action="editSample" data-id="'+esc(s.id)+'" aria-label="Editar envío">'+ICON.edit+'</button></span></div>';}).join("");
   const dest=(r.ship&&Object.values(r.ship).some(Boolean))?shipLines(r.ship,r.who):null;
   return '<div class="shipbox"><div class="eyebrow" style="margin-bottom:6px">Envío de muestras</div>'+(dest?'<div class="dest"><b>Enviar a:</b> '+esc(dest.join(" · "))+' <button class="btn sm ghost" data-action="copyAddr" data-id="'+esc(p.id)+'">Copiar dirección</button></div>':'')+(rows||'<p class="muted" style="margin:0 0 8px">Pidió muestras y aún no creas el envío.</p>')+
-    (wants&&!list.length?'<button class="btn sm" data-action="reqToSample" data-id="'+esc(p.id)+'">Preparar envío de las muestras pedidas</button>':'')+'</div>';
+    (wants&&!list.some(x=>(x.status||"preparando")==="preparando")?'<button class="btn sm" style="margin-top:8px" data-action="reqToSample" data-id="'+esc(p.id)+'">Preparar envío de las muestras pedidas</button>':'')+'</div>';
 }
 function reqCard(q){
   q=q||{};const items=q.items||{};const ids=Object.keys(items);
