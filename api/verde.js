@@ -108,6 +108,11 @@ module.exports = async function handler(req, res) {
       smRows.map(function (r) { return r.data || {}; }).filter(function (d) { return d.propId === pid && d.status && d.status !== 'preparando'; })
         .forEach(function (d) { (d.lots || []).forEach(function (l) { if (ids.indexOf(l) < 0) return; var r0 = (d.results || {})[l] || {}; sampled[l] = { verdict: r0.verdict || '', note: r0.note || '' }; }); });
       Object.keys(p.feedback || {}).forEach(function (l) { if (ids.indexOf(l) >= 0) sampled[l] = { verdict: p.feedback[l].verdict || '', note: p.feedback[l].note || '' }; });
+      var na = {};
+      smRows.map(function (r) { return r.data || {}; }).filter(function (d) { return d.propId === pid; })
+        .forEach(function (d) { Object.keys(d.avail || {}).forEach(function (l) { if (ids.indexOf(l) < 0) return; if (d.avail[l] === false) na[l] = true; else delete na[l]; }); });
+      Object.keys(na).forEach(function (l) { if (sampled[l] && !sampled[l].verdict) delete sampled[l]; });
+      safe.sampleNA = Object.keys(na);
       safe.sampled = sampled;
       return send(res, 200, { ok: true, proposal: safe, offers: offs, settings: publicSettings(st2) });
     }
