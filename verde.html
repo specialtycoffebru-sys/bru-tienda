@@ -277,6 +277,7 @@ a.chip:hover{background:var(--ink);color:#fff}
 .lotrow.av .lic,.lotrow.na .lic{border-color:rgba(255,255,255,.35)}
 .lotrow small{color:rgba(255,255,255,.75)!important}
 .avl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px;color:#fff;opacity:.9}
+.asclient{position:sticky;top:0;z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#1e5a3a;color:#fff;padding:10px 18px;font-size:14px}.asclient .btn{background:#fff;color:#1e5a3a}
 .sc-foot{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.sc-next{justify-self:center}
 .pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
 .pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
@@ -811,7 +812,7 @@ function vPropuesta(){
   const p=S.proposals.find(x=>x.id===propId);
   const loaded=S.loaded.proposals;
   if(!p)return '<div class="wrap"><div class="empty"><b>'+(loaded?esc(T.es.nf+" / "+T.en.nf):"Cargando…")+'</b></div></div>';
-  const lang=(ui.clientLang||p.lang)==="en"?"en":"es";curLang=lang;const t=T[lang],tx=TX[lang],st=setts(),acc=accentOf(p),admin=isAdmin;
+  const lang=(ui.clientLang||p.lang)==="en"?"en":"es";curLang=lang;const t=T[lang],tx=TX[lang],st=setts(),acc=accentOf(p),admin=isAdmin&&!ui.asClient;
   const lots=propLots(p),d=getDraft(p.id);
   const nS=Object.values(d.items).filter(i=>i.mode==="muestra").length,nB=Object.values(d.items).filter(i=>i.mode==="compra").length;
   const txt=reqText(p,d);
@@ -820,7 +821,8 @@ function vPropuesta(){
   const mailHref=st.email?"mailto:"+encodeURIComponent(st.email)+"?subject="+encodeURIComponent(tx.reqTitle+" "+(p.clientName||"")+" · "+(p.ref||""))+"&body="+encodeURIComponent(txt):"";
   const r=p.request;
   const reqSummary=r&&r.items?Object.entries(r.items).map(([id,i])=>{const o=S.offers.find(x=>x.id===id);return '<div><span><b>'+esc(o?(o.code||o.farm):"Lote borrado")+'</b> · '+(i.mode==="muestra"?"Muestra":"Comprar "+esc(packsTxt(itemPacks(i,o),"es")||"?"))+'</span>'+(priceShown(p,id)?'<span class="pill p-ok">precio visible</span>':'<span class="pill p-gray">precio oculto</span>')+'</div>';}).join(""):"";
-  return (admin?'<div class="wrap noprint" style="padding-bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><button class="btn ghost sm" data-view-go="propuestas">← Links de clientes</button><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-action="copyLink" data-id="'+esc(p.id)+'">Copiar enlace</button><button class="btn ghost sm" data-action="regReq" data-id="'+esc(p.id)+'">Registrar solicitud del cliente</button><button class="btn sm" data-action="prices" data-id="'+esc(p.id)+'">'+(p.phase==="compra"?"Editar compra y precios":"Habilitar compra")+'</button><button class="iconbtn" data-action="editProp" data-id="'+esc(p.id)+'" aria-label="Editar propuesta">'+ICON.edit+'</button></span></div>'+
+  const asCliBar=(isAdmin&&ui.asClient)?'<div class="asclient"><span>👁 Estás viendo el link <b>exactamente como lo ve '+esc(p.clientName||"el cliente")+'</b>. Lo que selecciones aquí no se envía.</span><button class="btn sm" data-action="asClient">Volver a mi vista</button></div>':'';
+  return asCliBar+(admin?'<div class="wrap noprint" style="padding-bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><button class="btn ghost sm" data-view-go="propuestas">← Links de clientes</button><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-action="asClient">👁 Ver como cliente</button><button class="btn ghost sm" data-action="copyLink" data-id="'+esc(p.id)+'">Copiar enlace</button><button class="btn ghost sm" data-action="regReq" data-id="'+esc(p.id)+'">Registrar solicitud del cliente</button><button class="btn sm" data-action="prices" data-id="'+esc(p.id)+'">'+(p.phase==="compra"?"Editar compra y precios":"Habilitar compra")+'</button><button class="iconbtn" data-action="editProp" data-id="'+esc(p.id)+'" aria-label="Editar propuesta">'+ICON.edit+'</button></span></div>'+
     '<div class="wrap noprint" style="padding-top:14px;padding-bottom:0"><div class="card"><h2>Panel privado: lo que el cliente no ve</h2>'+
       '<p class="muted" style="margin:0 0 10px">Etapa: <b>'+(p.phase==="compra"?"Compra habilitada en "+Object.keys(p.priceLots||{}).length+" lote(s), con precio":"Solo muestras (sin precios)")+'</b>. Las selecciones que hagas abajo son solo de prueba y no se guardan.</p>'+
       (reqSummary?'<div class="eyebrow" style="margin:8px 0">Solicitud recibida '+fmtDate(localDay(r.receivedAt))+'</div><div class="feed">'+reqSummary+'</div>'+(r.notes?'<p style="margin:8px 0 0;font-size:13px">“'+esc(r.notes)+'”</p>':'')+'<details class="rqd"><summary>Ver detalle de la solicitud</summary>'+reqCard(r)+'</details>'+
@@ -1129,6 +1131,7 @@ document.addEventListener("click",e=>{
   else if(act==="editOffer"){const o=S.offers.find(x=>x.id===id);if(o)openForm("Editar lote "+(o.code||""),offerFields(),o,{save:d=>save("offers",d),del:id=>remove("offers",id)});}
   else if(act==="delOffer"){const o=S.offers.find(x=>x.id===id);if(o)askConfirm("¿Borrar el lote "+(o.code||o.farm||"")+"? No se puede deshacer.",()=>remove("offers",id));}
   else if(act==="newProp")openProp();
+  else if(act==="sendReq"&&isAdmin&&ui.asClient){showNote("Vista del cliente: en esta vista previa no se envía nada.");}
   else if(act==="sendReq"){const p=S.proposals.find(x=>x.id===id);if(!p)return;const d=getDraft(p.id);const lang=(ui.clientLang||p.lang)==="en"?"en":"es";
     const needS=Object.values(d.items).some(x=>x.mode==="muestra");const sh=d.ship||{};if(needS&&!(String(d.who).trim()&&String(sh.addr||"").trim()&&String(sh.city||"").trim()&&String(sh.country||"").trim()&&String(sh.phone||"").trim())){showNote(TX[lang].shipReq);const f=document.querySelector('[data-ship="addr"]');if(f)f.focus();return;}
     a.disabled=true;fetch("/api/verde?action=request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:p.id,items:d.items,who:d.who,notes:d.notes,ship:d.ship||{},text:reqText(p,d)})}).then(r=>r.json()).then(j=>{
@@ -1170,6 +1173,7 @@ document.addEventListener("click",e=>{
   else if(act==="copyAddr"){const pp=S.proposals.find(x=>x.id===id);if(pp&&pp.request)copy(shipLines(pp.request.ship,pp.request.who).join("\n"),"Dirección copiada.");}
   else if(act==="shipSent"){const sm=S.samples.find(x=>x.id===id);if(sm)openForm("Marcar como enviada · lotes, transportadora y guía",sampleFields(),Object.assign({},sm,{status:"enviada",sentDate:today()}),{save:saveSample});}
   else if(act==="shipGot"){const sm=S.samples.find(x=>x.id===id);if(sm)saveSample(Object.assign(clean(sm),{id:sm.id,status:"recibida"}));}
+  else if(act==="asClient"){ui.asClient=!ui.asClient;render();window.scrollTo(0,0);}
   else if(act==="mailSample"){const s=S.samples.find(x=>x.id===id);if(s)offerMail(s,s.status);}
   else if(act==="editSample"){const s=S.samples.find(x=>x.id===id);if(s)openForm("Editar envío",sampleFields(),s,{save:saveSample,del:id=>remove("samples",id)});}
   else if(act==="moveS"){const s=S.samples.find(x=>x.id===id);if(!s)return;const i=SSTAT.findIndex(x=>x.k===(s.status||"preparando"));const n=SSTAT[Math.min(SSTAT.length-1,Math.max(0,i+parseInt(a.dataset.dir,10)))];if(n.k===s.status)return;if(n.k==="enviada"&&!s.tracking){openForm("Marcar como enviada · agrega transportadora y guía",sampleFields(),Object.assign({},s,{status:"enviada",sentDate:today()}),{save:saveSample});return;}saveSample(Object.assign(clean(s),{id:s.id,status:n.k}));}
