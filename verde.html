@@ -273,6 +273,10 @@ a.chip:hover{background:var(--ink);color:#fff}
 .sc-top{flex-direction:column;align-items:center!important}.sc-top>div{width:100%}
 .sc-meta{justify-content:center}
 .lt{align-items:center;text-align:center}.lt .l1{justify-content:center}.lt .l2{max-width:100%}
+.lotrow.av{background:#1e5a3a}.lotrow.na{background:#8a2a2a}
+.lotrow.av .lic,.lotrow.na .lic{border-color:rgba(255,255,255,.35)}
+.lotrow small{color:rgba(255,255,255,.75)!important}
+.avl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px;color:#fff;opacity:.9}
 .sc-foot{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.sc-next{justify-self:center}
 .pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
 .pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
@@ -604,7 +608,7 @@ function lotNames(ids){return (ids||[]).map(id=>{const o=S.offers.find(x=>x.id==
 function localDay(iso){if(!iso)return "";const d=new Date(iso);if(isNaN(d))return String(iso).slice(0,10);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 const BEAN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="6.5" ry="9" transform="rotate(35 12 12)"/><path d="M8.5 17.5c2-2.2 1.2-4.2 3.5-5.5s2.6-3.3 3.5-5.5"/></svg>';
 function lotRows(s){const ids=s.lots||[];if(!ids.length)return '';const g=(s.weight||100)+" g";
-  return '<div class="lotrows">'+ids.map(id=>{const o=S.offers.find(x=>x.id===id);if(!o)return '';return '<div class="lotrow"><span class="lic">'+BEAN+'</span><span class="lt"><span class="l1"><b>'+esc(o.code||"")+'</b><em>'+esc(g)+'</em></span><span class="l2">'+esc(o.farm||"")+'</span><small>'+esc([o.variety,o.process].filter(Boolean).join(" · "))+'</small></span></div>';}).join("")+'</div>';}
+  return '<div class="lotrows">'+ids.map(id=>{const o=S.offers.find(x=>x.id===id);if(!o)return '';const ok=(o.status||"disponible")==="disponible";return '<div class="lotrow '+(ok?'av':'na')+'" title="'+(ok?'Disponible':'No disponible')+'"><span class="lic">'+BEAN+'</span><span class="lt"><span class="l1"><b>'+esc(o.code||"")+'</b><em>'+esc(g)+'</em></span><span class="l2">'+esc(o.farm||"")+'</span><small>'+esc([o.variety,o.process].filter(Boolean).join(" · "))+'</small><span class="avl">'+(ok?'● Disponible':'● No disponible'+(o.status&&o.status!=="disponible"?' ('+esc(o.status)+')':''))+'</span></span></div>';}).join("")+'</div>';}
 function pendingSampleReqs(){return S.proposals.filter(p=>{const r=p.request;if(!r||!r.items)return false;if(!Object.values(r.items).some(i=>i.mode==="muestra"))return false;return !S.samples.some(s=>s.propId===p.id&&(s.reqAt===r.receivedAt||!s.reqAt&&String(s.createdAt||"")>=String(r.receivedAt||"")));}).sort((a,b)=>String(b.request.receivedAt).localeCompare(String(a.request.receivedAt)));}
 function pendingBlock(){const L=pendingSampleReqs();if(!L.length)return '';
   return '<section class="card pendbox"><h2>Solicitudes de muestra nuevas <span class="pill p-warn">'+L.length+'</span></h2><p class="muted" style="margin:0 0 8px">Clientes que pidieron muestras desde su link y aún no tienen envío.</p>'+L.map(p=>{const r=p.request;const lots=Object.keys(r.items).filter(k=>r.items[k].mode==="muestra").map(id=>{const o=S.offers.find(x=>x.id===id);return o?(o.code||o.farm):"";}).filter(Boolean).join(", ");const dest=r.ship&&Object.values(r.ship).some(Boolean)?shipLines(r.ship,r.who).join(" · "):"Sin dirección";
