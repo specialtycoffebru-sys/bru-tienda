@@ -103,9 +103,34 @@ module.exports = async function handler(req, res) {
         validUntil: p.validUntil, title: p.title, message: p.message, heroWord: p.heroWord, ref: p.ref, createdAt: p.createdAt, phase: p.phase || 'muestras',
         showPrices: p.phase === 'compra' ? 'si' : 'no', priceLots: allowed, lotPrices: lp };
       var st2 = await getOne('settings', 'main');
+      var smRows = await getRows('samples');
+      var sampled = {};
+      smRows.map(function (r) { return r.data || {}; }).filter(function (d) { return d.propId === pid && d.status && d.status !== 'preparando'; })
+        .forEach(function (d) { (d.lots || []).forEach(function (l) { if (ids.indexOf(l) < 0) return; var r0 = (d.results || {})[l] || {}; sampled[l] = { verdict: r0.verdict || '', note: r0.note || '' }; }); });
+      safe.sampled = sampled;
       return send(res, 200, { ok: true, proposal: safe, offers: offs, settings: publicSettings(st2) });
     }
     // ---------- público: el cliente envía su solicitud ----------
+    if (action === 'feedback' && req.method === 'POST') {
+      var fb = req.body || {};
+      if (typeof fb === 'string') { try { fb = JSON.parse(fb); } catch (e) { fb = {}; } }
+      var fpid = cleanId(fb.id); var flot = cleanId(fb.lot);
+      var verdict = fb.verdict === 'aprobado' ? 'aprobado' : fb.verdict === 'rechazado' ? 'rechazado' : '';
+      if (!fpid || !flot || !verdict) return send(res, 400, { ok: false, error: 'bad_request' });
+      var all2 = (await getRows('samples')).map(function (r) { var d = r.data || {}; d._id = r.id.split(':')[1]; return d; })
+        .filter(function (d) { return d.propId === fpid && d.status && d.status !== 'preparando' && (d.lots || []).indexOf(flot) >= 0; })
+        .sort(function (a, b) { return String(b.sentDate || '').localeCompare(String(a.sentDate || '')); });
+      if (!all2.length) return send(res, 404, { ok: false, error: 'no_sample' });
+      var sm = all2[0]; var sid = sm._id; delete sm._id;
+      sm.results = sm.results || {};
+      sm.results[flot] = { verdict: verdict, note: String(fb.note || '').slice(0, 600), at: new Date().toISOString() };
+      var done = (sm.lots || []).every(function (l) { return sm.results[l] && sm.results[l].verdict; });
+      if (done) sm.status = (sm.lots || []).some(function (l) { return sm.results[l].verdict === 'aprobado'; }) ? 'aprobada' : 'rechazada';
+      else if (sm.status === 'enviada' || sm.status === 'recibida') sm.status = 'evaluacion';
+      sm.updatedAt = new Date().toISOString();
+      await upsert('samples', sid, sm);
+      return send(res, 200, { ok: true });
+    }
     if (action === 'request' && req.method === 'POST') {
       var b = await readBody(req);
       var rid = cleanId(b.id);
