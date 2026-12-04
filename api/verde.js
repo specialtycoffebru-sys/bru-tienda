@@ -107,6 +107,7 @@ module.exports = async function handler(req, res) {
       var sampled = {};
       smRows.map(function (r) { return r.data || {}; }).filter(function (d) { return d.propId === pid && d.status && d.status !== 'preparando'; })
         .forEach(function (d) { (d.lots || []).forEach(function (l) { if (ids.indexOf(l) < 0) return; var r0 = (d.results || {})[l] || {}; sampled[l] = { verdict: r0.verdict || '', note: r0.note || '' }; }); });
+      Object.keys(p.feedback || {}).forEach(function (l) { if (ids.indexOf(l) >= 0) sampled[l] = { verdict: p.feedback[l].verdict || '', note: p.feedback[l].note || '' }; });
       safe.sampled = sampled;
       return send(res, 200, { ok: true, proposal: safe, offers: offs, settings: publicSettings(st2) });
     }
@@ -120,7 +121,13 @@ module.exports = async function handler(req, res) {
       var all2 = (await getRows('samples')).map(function (r) { var d = r.data || {}; d._id = r.id.split(':')[1]; return d; })
         .filter(function (d) { return d.propId === fpid && d.status && d.status !== 'preparando' && (d.lots || []).indexOf(flot) >= 0; })
         .sort(function (a, b) { return String(b.sentDate || '').localeCompare(String(a.sentDate || '')); });
-      if (!all2.length) return send(res, 404, { ok: false, error: 'no_sample' });
+      var fprop = await getOne('proposals', fpid);
+      if (!fprop) return send(res, 404, { ok: false, error: 'not_found' });
+      fprop.feedback = fprop.feedback || {};
+      fprop.feedback[flot] = { verdict: verdict, note: String(fb.note || '').slice(0, 600), at: new Date().toISOString() };
+      fprop.feedbackAt = new Date().toISOString();
+      await upsert('proposals', fpid, fprop);
+      if (!all2.length) return send(res, 200, { ok: true });
       var sm = all2[0]; var sid = sm._id; delete sm._id;
       sm.results = sm.results || {};
       sm.results[flot] = { verdict: verdict, note: String(fb.note || '').slice(0, 600), at: new Date().toISOString() };
