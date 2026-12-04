@@ -253,6 +253,8 @@ details.rqd{margin-top:10px}details.rqd>summary,details>summary{cursor:pointer;f
 .shipf legend{font-size:13px;font-weight:700;padding:0 6px}.shipf input{width:100%;box-sizing:border-box}.shipf label{min-width:0;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink2)}.shipf .full{grid-column:1/-1}
 @media (max-width:640px){.shipf{grid-template-columns:1fr}}
 .dest{font-size:14px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pendbox{margin:0 0 18px;border:1px solid var(--ink)}.pendbox h2{margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.navbadge{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-left:6px}
 .pqlist{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:6px 10px}
 .pqhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:4px 0}
 .pqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
@@ -316,7 +318,7 @@ body:not(.dash) #side{display:none}
     <button data-view="resumen">Resumen</button>
     <button data-view="propuestas">Links de clientes</button>
     <button data-view="crm">Clientes (CRM)</button>
-    <button data-view="muestras">Muestras</button>
+    <button data-view="muestras">Muestras <span id="smpBadge" class="navbadge" hidden></span></button>
     <button data-view="lotes">Lotes</button>
     <button data-view="prospectos">Prospectos</button>
   </nav>
@@ -486,6 +488,7 @@ function render(){
   const app=document.getElementById("app");
   setTimeout(()=>{if(ui.focusCreate&&view==="propuestas"){ui.focusCreate=false;const b=document.getElementById("createBox");if(b){b.scrollIntoView({block:"start"});const f=b.querySelector("select,button");if(f)f.focus();}}},0);
   if((needLogin||!isAdmin)&&!(view==="vitrina"||view==="propuesta")){document.body.classList.add("store");document.body.classList.remove("dash");document.getElementById("backPanel").hidden=true;app.innerHTML=vLogin();return;}
+  {const nb=document.getElementById("smpBadge");if(nb){const n=isAdmin?pendingSampleReqs().length:0;nb.textContent=n;nb.hidden=!n;}}
   app.innerHTML={vitrina:vVitrina,lotes:vLotes,crm:vCRM,muestras:vMuestras,prospectos:vProspectos,propuestas:vPropuestas,propuesta:vPropuesta,resumen:vResumen}[view]();
 }
 
@@ -579,12 +582,16 @@ function vCRM(){
 }
 
 function lotNames(ids){return (ids||[]).map(id=>{const o=S.offers.find(x=>x.id===id);return o?(o.code||o.farm):null;}).filter(Boolean);}
+function pendingSampleReqs(){return S.proposals.filter(p=>{const r=p.request;if(!r||!r.items)return false;if(!Object.values(r.items).some(i=>i.mode==="muestra"))return false;return !S.samples.some(s=>s.propId===p.id&&(s.reqAt===r.receivedAt||!s.reqAt&&String(s.createdAt||"")>=String(r.receivedAt||"")));}).sort((a,b)=>String(b.request.receivedAt).localeCompare(String(a.request.receivedAt)));}
+function pendingBlock(){const L=pendingSampleReqs();if(!L.length)return '';
+  return '<section class="card pendbox"><h2>Solicitudes de muestra nuevas <span class="pill p-warn">'+L.length+'</span></h2><p class="muted" style="margin:0 0 8px">Clientes que pidieron muestras desde su link y aún no tienen envío.</p>'+L.map(p=>{const r=p.request;const lots=Object.keys(r.items).filter(k=>r.items[k].mode==="muestra").map(id=>{const o=S.offers.find(x=>x.id===id);return o?(o.code||o.farm):"";}).filter(Boolean).join(", ");const dest=r.ship&&Object.values(r.ship).some(Boolean)?shipLines(r.ship,r.who).join(" · "):"Sin dirección";
+    return '<div class="shiprow"><div><b>'+esc(p.clientName||"")+'</b> · <span class="muted">'+esc(fmtDate((r.receivedAt||"").slice(0,10)))+'</span><div style="font-size:14px;margin-top:4px">Muestras: <b>'+esc(lots)+'</b></div><div class="muted" style="font-size:13px;margin-top:2px">Enviar a: '+esc(dest)+'</div></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-action="reqToSample" data-id="'+esc(p.id)+'">Preparar envío</button><button class="btn sm ghost" data-action="viewProp" data-id="'+esc(p.id)+'">Ver solicitud</button></span></div>';}).join("")+'</section>';}
 function vMuestras(){
   const q=ui.smpQ.toLowerCase();
   const list=S.samples.filter(s=>{const c=S.clients.find(x=>x.id===s.clientId);return !q||[c&&c.company,c&&c.country,s.courier,s.tracking,lotNames(s.lots).join(" ")].join(" ").toLowerCase().includes(q);});
   return '<div class="wrap"><div class="pagehead"><div><div class="eyebrow">Seguimiento de envíos</div><h1>Muestras</h1></div>'+
     '<div class="toolbar"><label class="sr" for="smpQ">Buscar muestra</label><input id="smpQ" class="search" data-input="smpQ" placeholder="Buscar cliente, lote, guía…" value="'+esc(ui.smpQ)+'">'+
-    '<button class="btn" data-action="newSample">+ Registrar envío</button></div></div>'+
+    '<button class="btn" data-action="newSample">+ Registrar envío</button></div></div>'+pendingBlock()+
     (S.samples.length?'<div class="kanban">'+SSTAT.map((st,i)=>{
       const items=list.filter(s=>(s.status||"preparando")===st.k).sort((a,b)=>String(b.sentDate||"").localeCompare(String(a.sentDate||"")));
       return '<section class="col" aria-label="'+esc(st.l)+'"><div class="ch"><span>'+esc(st.l)+'</span><span class="pill '+st.c+'">'+items.length+'</span></div>'+
@@ -718,7 +725,7 @@ function shipPanel(p){
       '<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+next+((st==="enviada"||st==="recibida")?'<button class="btn sm ghost" data-action="mailSample" data-id="'+esc(s.id)+'">✉ Avisar al cliente</button>':'')+'<button class="iconbtn" data-action="editSample" data-id="'+esc(s.id)+'" aria-label="Editar envío">'+ICON.edit+'</button></span></div>';}).join("");
   const dest=(r.ship&&Object.values(r.ship).some(Boolean))?shipLines(r.ship,r.who):null;
   return '<div class="shipbox"><div class="eyebrow" style="margin-bottom:6px">Envío de muestras</div>'+(dest?'<div class="dest"><b>Enviar a:</b> '+esc(dest.join(" · "))+' <button class="btn sm ghost" data-action="copyAddr" data-id="'+esc(p.id)+'">Copiar dirección</button></div>':'')+(rows||'<p class="muted" style="margin:0 0 8px">Pidió muestras y aún no creas el envío.</p>')+
-    (wants&&!list.some(x=>(x.status||"preparando")==="preparando")?'<button class="btn sm" style="margin-top:8px" data-action="reqToSample" data-id="'+esc(p.id)+'">Preparar envío de las muestras pedidas</button>':'')+'</div>';
+    (wants&&pendingSampleReqs().some(x=>x.id===p.id)?'<button class="btn sm" style="margin-top:8px" data-action="reqToSample" data-id="'+esc(p.id)+'">Preparar envío de las muestras pedidas</button>':'')+'</div>';
 }
 function reqCard(q){
   q=q||{};const items=q.items||{};const ids=Object.keys(items);
@@ -798,7 +805,6 @@ function vPropuesta(){
   '</div></section>'+
   '<div class="wrap">'+
     ((p.title||p.message)?'<section style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;padding:20px 0 8px;border-bottom:1px solid var(--line)" class="phead"><h2 class="serif" style="font-size:30px;line-height:1.1">'+esc(p.title||"")+'</h2><p style="margin:0;font-size:16px;line-height:1.65;white-space:pre-line;color:var(--ink2)">'+esc(p.message||"")+'</p></section>':'')+
-    sampleTrack(p,lang)+
     '<div class="secthead"><div><h2>'+esc(t.sel)+'</h2><p class="muted" style="margin:6px 0 0">'+esc(p.phase==="compra"?tx.howBuy:tx.how)+'</p></div><span class="eyebrow">'+lots.length+' '+esc(t.lots)+'</span></div>'+
     (lots.length?carousel("carP",lots.map(x=>propLotCard(p,x.o,x.ov,lang,admin)).join("")):'<div class="empty">—</div>')+
     '<section class="card noprint" id="reqBox" style="margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px" aria-label="'+esc(tx.your)+'"><div class="phead2"><h2>'+esc(tx.your)+'</h2>'+
@@ -1038,7 +1044,7 @@ function sampleMail(s,kind){
     subj=en?"Your green coffee samples are on the way"+(p&&p.ref?" · "+p.ref:""):"Tus muestras de café verde van en camino"+(p&&p.ref?" · "+p.ref:"");
     body=[(en?"Hi ":"Hola ")+who+",","",en?"Good news: your "+(s.weight||100)+" g samples have been shipped.":"Buenas noticias: tus muestras de "+(s.weight||100)+" g ya fueron enviadas.",""].concat(lots,[""],
       s.courier?[(en?"Courier: ":"Transportadora: ")+s.courier]:[],s.tracking?[(en?"Tracking number: ":"Número de guía: ")+s.tracking]:[],tu?[(en?"Track it here: ":"Rastréala aquí: ")+tu]:[],
-      link?["",(en?"You can follow the status on your personal page: ":"Puedes ver el estado en tu página: ")+link]:[],sign);
+      link?["",(en?"Your lots are here: ":"Tus lotes están aquí: ")+link]:[],sign);
   }else{
     subj=en?"Your samples have arrived"+(p&&p.ref?" · "+p.ref:""):"Tus muestras ya llegaron"+(p&&p.ref?" · "+p.ref:"");
     body=[(en?"Hi ":"Hola ")+who+",","",en?"Our records show that your samples have been delivered:":"Según nuestro registro, tus muestras ya fueron entregadas:",""].concat(lots,["",
@@ -1111,7 +1117,7 @@ document.addEventListener("click",e=>{
   else if(act==="copyReq"){const p=S.proposals.find(x=>x.id===id);if(p){const tx=TX[p.lang==="en"?"en":"es"];copy(reqText(p,getDraft(p.id)),tx.copied);}}
   else if(act==="regReq"){const p=S.proposals.find(x=>x.id===id);if(p)openRegReq(p);}
   else if(act==="prices"){const p=S.proposals.find(x=>x.id===id);if(p)openPrices(p);}
-  else if(act==="reqToSample"){const p=S.proposals.find(x=>x.id===id);if(p&&S.samples.some(x=>x.propId===p.id&&(x.status||"preparando")==="preparando")){showNote("Ya hay un envío en preparación para este cliente.");return;}if(p&&p.request){a.disabled=true;const lots=Object.entries(p.request.items).filter(([,i])=>i.mode==="muestra").map(([k])=>k);saveSample({propId:p.id,shipTo:p.request.ship?Object.assign({name:p.request.who||""},p.request.ship):null,clientId:p.clientId,status:"preparando",lots,sentDate:today(),weight:"100",feedback:"Desde propuesta "+(p.ref||"")});showNote("Envío de muestras creado en Muestras (estado: Preparando).");}}
+  else if(act==="reqToSample"){const p=S.proposals.find(x=>x.id===id);if(p&&p.request&&S.samples.some(x=>x.propId===p.id&&x.reqAt===p.request.receivedAt)){showNote("Ya hay un envío en preparación para este cliente.");return;}if(p&&p.request){a.disabled=true;const lots=Object.entries(p.request.items).filter(([,i])=>i.mode==="muestra").map(([k])=>k);saveSample({propId:p.id,reqAt:p.request.receivedAt||"",shipTo:p.request.ship?Object.assign({name:p.request.who||""},p.request.ship):null,clientId:p.clientId,status:"preparando",lots,sentDate:today(),weight:"100",feedback:"Desde propuesta "+(p.ref||"")});showNote("Envío de muestras creado en Muestras (estado: Preparando).");}}
   else if(act==="newProspect")openForm("Nuevo prospecto",prospectFields(),{status:"nuevo",verified:"si",type:"Tostador"},{save:d=>save("prospects",d)});
   else if(act==="pEdit"){const p=S.prospects.find(x=>x.id===id);if(p)openForm("Editar prospecto",prospectFields(),p,{save:d=>save("prospects",d),del:id=>remove("prospects",id)});}
   else if(act==="pMail"){ui.pMail=!ui.pMail;render();}
