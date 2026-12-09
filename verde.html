@@ -942,7 +942,7 @@ async function copy(txt,okMsg){try{await navigator.clipboard.writeText(txt);show
 
 
 /* ---------- prospectos ---------- */
-const PRSTAT=[{k:"nuevo",l:"Nuevo",c:"p-gray"},{k:"contactado",l:"Contactado",c:"p-info"},{k:"crm",l:"En CRM",c:"p-ok"},{k:"descartado",l:"Descartado",c:"p-bad"}];
+const PRSTAT=[{k:"nuevo",l:"Nuevo",c:"p-gray"},{k:"contactado",l:"Seguimiento",c:"p-info"},{k:"crm",l:"En CRM",c:"p-ok"},{k:"descartado",l:"Descartado",c:"p-bad"}];
 const PTYPES=["Tostador","Importador","Cafetería","Distribuidor","Otro"];
 const PRIO=[{k:"alta",l:"Prioridad alta",c:"p-ink",n:1},{k:"media",l:"Prioridad media",c:"p-warn",n:2},{k:"baja",l:"Prioridad baja",c:"p-gray",n:3}];
 const prioN=p=>(PRIO.find(x=>x.k===(p.priority||"media"))||PRIO[1]).n;
@@ -960,7 +960,7 @@ function vProspectos(){
     '<div class="kpis"><div class="kpi dark"><div class="eyebrow">Prospectos</div><div class="v">'+P.length+'</div><small>'+countries.length+' países</small></div>'+
     '<div class="kpi"><div class="eyebrow">Prioridad alta</div><div class="v">'+P.filter(p=>p.priority==="alta").length+'</div><small>empieza por aquí</small></div>'+
     '<div class="kpi"><div class="eyebrow">Con correo</div><div class="v">'+withMail+'</div><small>listos para escribir</small></div>'+
-    '<div class="kpi"><div class="eyebrow">Contactados</div><div class="v">'+P.filter(p=>p.status==="contactado").length+'</div><small>esperando respuesta</small></div>'+
+    '<div class="kpi"><div class="eyebrow">En seguimiento</div><div class="v">'+P.filter(p=>p.status==="contactado").length+'</div><small>'+P.filter(p=>p.status==="contactado"&&diasDesde(p.contactedAt)>=5).length+' toca escribir de nuevo</small></div>'+
     '<div class="kpi"><div class="eyebrow">Pasaron al CRM</div><div class="v">'+P.filter(p=>p.status==="crm").length+'</div><small>ya son clientes potenciales</small></div></div>'+
     '<div class="toolbar" style="margin-bottom:18px"><label class="sr" for="pQ">Buscar prospecto</label><input id="pQ" class="search" data-input="pQ" placeholder="Buscar nombre, ciudad, notas…" value="'+esc(ui.pQ)+'">'+
       '<label class="sr" for="pPrio">Prioridad</label><select id="pPrio" class="f" data-input="pPrio"><option value="todas">Todas las prioridades</option>'+PRIO.map(x=>'<option value="'+x.k+'"'+(ui.pPrio===x.k?' selected':'')+'>'+esc(x.l)+'</option>').join("")+'</select>'+
@@ -977,8 +977,12 @@ function vProspectos(){
         (p.priorityReason?'<div style="font-size:13px;line-height:1.5"><b>Por qué:</b> '+esc(p.priorityReason)+'</div>':'')+
         (p.notes?'<div style="font-size:13px;color:var(--ink2);line-height:1.5">'+esc(p.notes)+'</div>':'')+
         '<div class="muted" style="font-size:12px">'+(web?'<a href="'+esc(web)+'" target="_blank" rel="noopener">'+esc(web.replace(/^https:\/\//,"").replace(/\/$/,""))+'</a>':'')+(p.verified==="no"?' · correo de fuente externa, verifícalo':'')+'</div>'+
-        '<div class="acts">'+(p.email?'<button class="btn sm ghost" data-action="pCopy" data-id="'+esc(p.id)+'">Copiar correo</button><button class="btn sm ghost" data-action="pEmail" data-id="'+esc(p.id)+'">Copiar email de presentación</button>':'')+
-        (p.status!=="crm"?'<button class="btn sm" data-action="pToCrm" data-id="'+esc(p.id)+'">Pasar al CRM</button>':'')+
+        (p.status==="contactado"?'<div style="font-size:13px;line-height:1.5'+(diasDesde(p.contactedAt)>=5?';color:var(--warn,#b45309);font-weight:600':'')+'">'+(p.contactedAt?'Le escribiste el '+fmtDate(p.contactedAt)+' · hace '+diasDesde(p.contactedAt)+' días'+(diasDesde(p.contactedAt)>=5?' · toca seguimiento':''):'Le escribiste')+'</div>':'')+
+        '<div class="acts">'+
+        ((p.status||"nuevo")==="nuevo"&&p.email?'<button class="btn sm" data-action="pGmail" data-id="'+esc(p.id)+'">Escribir en Gmail ↗</button><button class="btn sm ghost" data-action="pSent" data-id="'+esc(p.id)+'">Ya le escribí</button>':'')+
+        (p.status==="contactado"?'<button class="btn sm" data-action="pReplied" data-id="'+esc(p.id)+'">Respondió → pasar al CRM</button>'+(p.email?'<button class="btn sm ghost" data-action="pGmail" data-id="'+esc(p.id)+'">Escribir de nuevo ↗</button>':''):'')+
+        (p.email?'<button class="btn sm ghost" data-action="pCopy" data-id="'+esc(p.id)+'">Copiar correo</button>':'')+
+        ((p.status||"nuevo")==="nuevo"?'<button class="btn sm ghost" data-action="pToCrm" data-id="'+esc(p.id)+'">Pasar al CRM</button>':'')+
         '<button class="iconbtn" data-action="pEdit" data-id="'+esc(p.id)+'" aria-label="Editar prospecto">'+ICON.edit+'</button></div></article>';}).join("")+'</div>'
       :'<div class="empty"><b>'+(P.length?'Ningún prospecto coincide':'Aún no hay prospectos')+'</b>'+(P.length?'Cambia los filtros.':'Agrega prospectos a mano o pídeme en el chat que busque más.')+'</div>')+
     '<div class="tip"><span><b>¿Quieres más prospectos?</b> Pídeme en el chat, por ejemplo: “busca tostadores en Japón con correo”, y los cargo aquí verificados.</span></div>'+
@@ -992,14 +996,31 @@ const prospectFields=()=>[
   {name:"status",label:"Estado",type:"select",options:PRSTAT},{name:"verified",label:"Correo verificado en su web",type:"select",options:[{k:"si",l:"Sí"},{k:"no",l:"No"}]},
   {name:"notes",label:"Notas",type:"textarea",full:true}
 ];
-function introEmail(p){
-  const st=setts();
-  return "Subject: Colombian specialty green coffee for "+(p.name||"your roastery")+"\n\nHi "+(p.name||"")+" team,\n\nMy name is "+st.brand+". I work with specialty green coffee from Colombia, cupped in our lab and traceable to farm and producer. I'd love to share our current offer and send you samples of the lots that fit your profile.\n\nWould you be open to receiving a short list and 100 g samples?\n\nBest regards,\n"+st.brand+(st.email?"\n"+st.email:"")+(st.whatsapp?"\nWhatsApp "+st.whatsapp:"");
+const GMAIL_CUENTA="specialtycoffebru@gmail.com";
+const FIRMA_WA="+57 320 371 3844";
+function introMsg(p){
+  const n=p.name||"";
+  const es=/^(españa|espana|spain)$/i.test(String(p.country||"").trim());
+  const imp=p.type==="Importador";
+  if(es&&!imp) return {su:"Un catador en Colombia: una pregunta rápida",
+    body:"Hola, equipo de "+n+":\n\nSoy Camilo Viloria, catador y competidor de barismo en Colombia, con más de seis años en café de especialidad. A través de B.R.U trabajo directamente con productores colombianos.\n\nMe gustaría saber: ¿qué tipo de café colombiano os está costando más encontrar ahora mismo?\n\nSi es algo con lo que trabajo, os aviso. Si no, sin problema.\n\nCamilo Viloria\nB.R.U · Café verde de Colombia\nWhatsApp "+FIRMA_WA};
+  if(imp) return {su:"Sourcing partner in Colombia",
+    body:"Hi "+n+" team,\n\nI'm Camilo Viloria, a cupper based in Colombia, with over six years in specialty coffee. Through B.R.U, I work directly with Colombian producers.\n\nAre you open to new Colombian suppliers this season? If so, who would be the right person to talk to?\n\nCamilo Viloria\nB.R.U · Green Coffee from Colombia\nWhatsApp "+FIRMA_WA};
+  return {su:"A cupper in Colombia – quick question",
+    body:"Hi "+n+" team,\n\nI'm Camilo Viloria, a cupper and barista competitor in Colombia, with over six years in specialty coffee. Through B.R.U, I work directly with Colombian producers.\n\nI'd love to know: what kind of Colombian coffee is hardest for you to find right now?\n\nIf it's something I'm working with, I'll let you know. If not, no worries.\n\nCamilo Viloria\nB.R.U · Green Coffee from Colombia\nWhatsApp "+FIRMA_WA};
 }
-function prospectToCrm(p){
-  save("clients",{company:p.name||"",country:p.country||"",city:p.city||"",email:p.email||"",type:PTYPES.includes(p.type)&&CTYPES.includes(p.type)?p.type:"Otro",stage:"prospecto",lastContact:today(),notes:[p.notes,safeUrl(p.website)].filter(Boolean).join(" · ")});
+function introEmail(p){const m=introMsg(p);return "Subject: "+m.su+"\n\n"+m.body;}
+function gmailLink(p){
+  const m=introMsg(p);
+  return "https://mail.google.com/mail/?authuser="+encodeURIComponent(GMAIL_CUENTA)+"&view=cm&fs=1&to="+encodeURIComponent(p.email||"")+"&su="+encodeURIComponent(m.su)+"&body="+encodeURIComponent(m.body);
+}
+function diasDesde(d){if(!d)return 0;const t=new Date(d+"T00:00:00");if(isNaN(t))return 0;return Math.max(0,Math.floor((Date.now()-t.getTime())/86400000));}
+function marcarEscrito(p){save("prospects",Object.assign(clean(p),{id:p.id,status:"contactado",contactedAt:today()}));showNote(p.name+" pasó a Seguimiento.");}
+function prospectToCrm(p,stage){
+  stage=stage||"prospecto";
+  save("clients",{company:p.name||"",country:p.country||"",city:p.city||"",email:p.email||"",type:PTYPES.includes(p.type)&&CTYPES.includes(p.type)?p.type:"Otro",stage:stage,lastContact:today(),notes:[p.notes,safeUrl(p.website),p.contactedAt?"Primer correo: "+p.contactedAt:""].filter(Boolean).join(" · ")});
   save("prospects",Object.assign(clean(p),{id:p.id,status:"crm"}));
-  showNote(p.name+" pasó al CRM como prospecto.");
+  showNote(p.name+(stage==="contactado"?" respondió y pasó al CRM (etapa Contactado).":" pasó al CRM como prospecto."));
 }
 
 /* ---------- forms ---------- */
@@ -1177,6 +1198,9 @@ document.addEventListener("click",e=>{
   else if(act==="pMail"){ui.pMail=!ui.pMail;render();}
   else if(act==="pCopy"){const p=S.prospects.find(x=>x.id===id);if(p)copy(p.email,"Correo copiado: "+p.email);}
   else if(act==="pEmail"){const p=S.prospects.find(x=>x.id===id);if(p){copy(introEmail(p),"Email de presentación copiado para "+p.name+". Pégalo en tu correo y envíalo a "+p.email+". Cuando lo envíes, márcalo como Contactado.");}}
+  else if(act==="pGmail"){const p=S.prospects.find(x=>x.id===id);if(p&&p.email){window.open(gmailLink(p),"_blank","noopener");if((p.status||"nuevo")==="nuevo")setTimeout(()=>askConfirm("¿Enviaste el correo a "+(p.name||"")+"? Lo paso a Seguimiento.",()=>marcarEscrito(p),"Sí, pasar a Seguimiento"),600);}}
+  else if(act==="pSent"){const p=S.prospects.find(x=>x.id===id);if(p)marcarEscrito(p);}
+  else if(act==="pReplied"){const p=S.prospects.find(x=>x.id===id);if(p)askConfirm(p.name+" respondió. ¿Lo paso al CRM?",()=>prospectToCrm(p,"contactado"),"Pasar al CRM");}
   else if(act==="pToCrm"){const p=S.prospects.find(x=>x.id===id);if(p)prospectToCrm(p);}
   else if(act==="editProp"){const p=S.proposals.find(x=>x.id===id);if(p)openProp(p);}
   else if(act==="viewProp"){location.hash="p-"+id;}
