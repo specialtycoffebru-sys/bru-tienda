@@ -449,7 +449,7 @@ var EST = [['nueva', 'Nueva'], ['confirmada', 'Confirmada'], ['pagada', 'Pagada'
 // Pagos de la reserva: anticipo y saldo. Se guardan en data.abonos [{monto, metodo, fecha}] sin tocar lo que registra Wompi (data.pago).
 var MET = ['Nequi', 'Llave Bre-B', 'Transferencia', 'Efectivo', 'Tarjeta', 'Otro'];
 function r100(v){ return Math.round((Number(v) || 0) / 100) * 100; }
-function netoWompi(x){ if (!x.pago || !x.pago.verificado) return 0; var f = ((S.cfg.pago || {}).pasarela) || {}, m = Number(x.pago.monto) || 0, T0 = Number(x.total) || 0; if (f.trasladar === false) return m;
+function netoWompi(x){ if (!x.pago || !x.pago.verificado) return 0; var f = ((S.cfg.pago || {}).pasarela) || {}, m = Number(x.pago.monto) || 0, T0 = Number(x.total) || 0; if (f.trasladar === false) return m; if (T0 && Math.abs(m - T0) <= 100) return T0; if (T0 && Math.abs(m - T0 / 2) <= 100) return r100(T0 / 2);
   var t = 1 + (f.iva == null ? 19 : Number(f.iva)) / 100, n = m - (m * (f.pct == null ? 2.99 : Number(f.pct)) / 100 + (f.fijo == null ? 600 : Number(f.fijo))) * t; if (T0 && Math.abs(n - T0) <= 200) return T0; if (T0 && Math.abs(n - T0 / 2) <= 200) return r100(T0 / 2); return r100(n); }
 function abonado(x){ return (x.abonos || []).reduce(function(s, a){ return s + (Number(a.monto) || 0); }, 0); }
 function pagoRes(x){ var total = Number(x.total) || 0, viejo = !x.abonos && !(x.pago && x.pago.verificado) && x.estado === 'pagada', p = viejo ? total : netoWompi(x) + abonado(x); return { total: total, pagado: p, falta: Math.max(0, total - p) }; }
